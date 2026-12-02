@@ -499,6 +499,10 @@ public class PeriodType implements Serializable {
      * @since 1.1
      */
     public static synchronized PeriodType forFields(DurationFieldType[] types) {
+        return forFieldsRefactored131(types);
+    }
+
+    private static synchronized PeriodType forFieldsRefactored131(DurationFieldType[] types) {
         if (types == null || types.length == 0) {
             throw new IllegalArgumentException("Types array must not be null or empty");
         }

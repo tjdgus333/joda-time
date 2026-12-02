@@ -752,6 +752,10 @@ public final class GJChronology extends AssembledChronology {
 
         @Override
         public long set(long instant, int value) {
+            return setRefactored135(instant, value);
+        }
+
+        private long setRefactored135(long instant, int value) {
             if (instant >= iCutover) {
                 instant = iGregorianField.set(instant, value);
                 if (instant < iCutover) {
@@ -1039,6 +1043,10 @@ public final class GJChronology extends AssembledChronology {
 
         @Override
         public long add(long instant, int value) {
+            return addRefactored136(instant, value);
+        }
+
+        private long addRefactored136(long instant, int value) {
             if (instant >= iCutover) {
                 instant = iGregorianField.add(instant, value);
                 if (instant < iCutover) {
@@ -1073,6 +1081,10 @@ public final class GJChronology extends AssembledChronology {
         
         @Override
         public long add(long instant, long value) {
+            return addRefactored137(instant, value);
+        }
+
+        private long addRefactored137(long instant, long value) {
             if (instant >= iCutover) {
                 instant = iGregorianField.add(instant, value);
                 if (instant < iCutover) {

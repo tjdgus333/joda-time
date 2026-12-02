@@ -332,6 +332,10 @@ public class DateTimeZoneBuilder {
      * @param outputID  true if the zone id should be output
      */
     public DateTimeZone toDateTimeZone(String id, boolean outputID) {
+        return toDateTimeZoneRefactored168(id, outputID);
+    }
+
+    private DateTimeZone toDateTimeZoneRefactored168(String id, boolean outputID) {
         if (id == null) {
             throw new IllegalArgumentException();
         }
@@ -403,14 +407,12 @@ public class DateTimeZoneBuilder {
     private boolean addTransition(ArrayList<Transition> transitions, Transition tr) {
         int size = transitions.size();
         if (size == 0) {
-//            System.out.println("Adding   " + tr);
             transitions.add(tr);
             return true;
         }
 
         Transition last = transitions.get(size - 1);
         if (!tr.isTransitionFrom(last)) {
-//            System.out.println("Rejected " + tr);
             return false;
         }
 
@@ -427,14 +429,10 @@ public class DateTimeZoneBuilder {
 
         if (newLocal != lastLocal) {
             transitions.add(tr);
-//            System.out.println("Adding   " + tr);
             return true;
         }
         Transition previous = transitions.remove(size - 1);
         Transition adjusted = tr.withMillis(previous.getMillis());
-//        System.out.println("Current  " + tr);
-//        System.out.println("Previous " + previous);
-//        System.out.println("Adjusted " + adjusted);
         return addTransition(transitions, adjusted);
     }
 
@@ -1056,6 +1054,10 @@ public class DateTimeZoneBuilder {
          * @param firstMillis millis of first transition
          */
         public Transition firstTransition(final long firstMillis) {
+            return firstTransitionRefactored169(firstMillis);
+        }
+
+        private Transition firstTransitionRefactored169(final long firstMillis) {
             if (iInitialNameKey != null) {
                 // Initial zone info explicitly set, so don't search the rules.
                 return new Transition(firstMillis, iInitialNameKey,
@@ -1452,6 +1454,11 @@ public class DateTimeZoneBuilder {
          */
         static PrecalculatedZone create(String id, boolean outputID, ArrayList<Transition> transitions,
                                         DSTZone tailZone) {
+            return createRefactored170(id, outputID, transitions, tailZone);
+        }
+
+        private static PrecalculatedZone createRefactored170(String id, boolean outputID, ArrayList<Transition> transitions,
+                                        DSTZone tailZone) {
             int size = transitions.size();
             if (size == 0) {
                 throw new IllegalArgumentException();
@@ -1713,6 +1720,10 @@ public class DateTimeZoneBuilder {
         }
 
         public void writeTo(DataOutput out) throws IOException {
+            writeToRefactored171(out);
+        }
+
+        private void writeToRefactored171(DataOutput out) throws IOException {
             int size = iTransitions.length;
 
             // Create unique string pool.
@@ -1804,3 +1815,5 @@ public class DateTimeZoneBuilder {
         }
     }
 }
+
+

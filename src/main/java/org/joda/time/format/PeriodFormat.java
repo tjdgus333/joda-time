@@ -224,6 +224,10 @@ public class PeriodFormat {
     }
 
     private static PeriodFormatter buildRegExFormatter(ResourceBundle b, Locale locale) {
+        return buildRegExFormatterRefactored160(b, locale);
+    }
+
+    private static PeriodFormatter buildRegExFormatterRefactored160(ResourceBundle b, Locale locale) {
         String[] variants = retrieveVariants(b);
         String regExSeparator = b.getString("PeriodFormat.regex.separator");
         

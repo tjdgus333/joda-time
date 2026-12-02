@@ -979,6 +979,10 @@ public class PeriodFormatterBuilder {
         private volatile String[] iOtherAffixes;
 
         public void finish(Set<PeriodFieldAffix> periodFieldAffixesToIgnore) {
+            finishRefactored161(periodFieldAffixesToIgnore);
+        }
+
+        private void finishRefactored161(Set<PeriodFieldAffix> periodFieldAffixesToIgnore) {
             if (iOtherAffixes == null) {
                 // Calculate the shortest affix in this instance.
                 int shortestAffixLength = Integer.MAX_VALUE;
@@ -1520,6 +1524,12 @@ public class PeriodFormatterBuilder {
         public int parseInto(
                 ReadWritablePeriod period, String text, 
                 int position, Locale locale) {
+            return parseIntoRefactored162(period, text, position, locale);
+        }
+
+        private int parseIntoRefactored162(
+                ReadWritablePeriod period, String text, 
+                int position, Locale locale) {
 
             boolean mustParse = (iPrintZeroSetting == PRINT_ZERO_ALWAYS);
 
@@ -1717,6 +1727,10 @@ public class PeriodFormatterBuilder {
          * @return Long.MAX_VALUE if nothing to print, otherwise value
          */
         long getFieldValue(ReadablePeriod period) {
+            return getFieldValueRefactored163(period);
+        }
+
+        private long getFieldValueRefactored163(ReadablePeriod period) {
             PeriodType type;
             if (iPrintZeroSetting == PRINT_ZERO_ALWAYS) {
                 type = null; // Don't need to check if supported.
@@ -1969,6 +1983,10 @@ public class PeriodFormatterBuilder {
         }
 
         public int calculatePrintedLength(ReadablePeriod period, Locale locale) {
+            return calculatePrintedLengthRefactored164(period, locale);
+        }
+
+        private int calculatePrintedLengthRefactored164(ReadablePeriod period, Locale locale) {
             PeriodPrinter before = iBeforePrinter;
             PeriodPrinter after = iAfterPrinter;
             
@@ -1994,6 +2012,10 @@ public class PeriodFormatterBuilder {
         }
 
         public void printTo(StringBuffer buf, ReadablePeriod period, Locale locale) {
+            printToRefactored165(buf, period, locale);
+        }
+
+        private void printToRefactored165(StringBuffer buf, ReadablePeriod period, Locale locale) {
             PeriodPrinter before = iBeforePrinter;
             PeriodPrinter after = iAfterPrinter;
             
@@ -2016,6 +2038,10 @@ public class PeriodFormatterBuilder {
         }
 
         public void printTo(Writer out, ReadablePeriod period, Locale locale) throws IOException {
+            printToRefactored166(out, period, locale);
+        }
+
+        private void printToRefactored166(Writer out, ReadablePeriod period, Locale locale) throws IOException {
             PeriodPrinter before = iBeforePrinter;
             PeriodPrinter after = iAfterPrinter;
             
@@ -2038,6 +2064,12 @@ public class PeriodFormatterBuilder {
         }
 
         public int parseInto(
+                ReadWritablePeriod period, String periodStr,
+                int position, Locale locale) {
+            return parseIntoRefactored167(period, periodStr, position, locale);
+        }
+
+        private int parseIntoRefactored167(
                 ReadWritablePeriod period, String periodStr,
                 int position, Locale locale) {
             int oldPos = position;

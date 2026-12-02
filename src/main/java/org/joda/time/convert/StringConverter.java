@@ -99,6 +99,10 @@ class StringConverter extends AbstractConverter
      * @throws ClassCastException if the object is invalid
      */
     public long getDurationMillis(Object object) {
+        return getDurationMillisRefactored141(object);
+    }
+
+    private long getDurationMillisRefactored141(Object object) {
         // parse here because duration could be bigger than the int supported
         // by the period parser
         String original = (String) object;
@@ -182,6 +186,10 @@ class StringConverter extends AbstractConverter
      * @param chrono  the chronology to use, may be null
      */
     public void setInto(ReadWritableInterval writableInterval, Object object, Chronology chrono) {
+        setIntoRefactored142(writableInterval, object, chrono);
+    }
+
+    private void setIntoRefactored142(ReadWritableInterval writableInterval, Object object, Chronology chrono) {
         String str = (String) object;
 
         int separator = str.indexOf('/');

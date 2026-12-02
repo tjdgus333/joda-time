@@ -134,6 +134,10 @@ public class ZoneInfoCompiler {
      * </pre>
      */
     public static void main(String[] args) throws Exception {
+        mainRefactored174(args);
+    }
+
+    private static void mainRefactored174(String[] args) throws Exception {
         if (args.length == 0) {
             printUsage();
             return;
@@ -311,11 +315,9 @@ public class ZoneInfoCompiler {
     }
 
     static char parseZoneChar(char c) {
-        // SPEC: Any of these forms may be followed by the letter w if the given time is local or ‚Äúwall clock‚Äù time,
+        // SPEC: Any of these forms may be followed by the letter w if the given time is local or °∞wall clock°± time,
         // s if the given time is standard time without any adjustment for daylight saving,
-        // or u (or g or z) if the given time is universal time;
-        // in the absence of an indicator, local (wall clock) time is assumed.
-        switch (c) {
+                        switch (c) {
         case 's': case 'S':
             // Standard time
             return 's';
@@ -332,6 +334,10 @@ public class ZoneInfoCompiler {
      * @return false if error.
      */
     static boolean test(String id, DateTimeZone tz) {
+        return testRefactored175(id, tz);
+    }
+
+    private static boolean testRefactored175(String id, DateTimeZone tz) {
         if (!id.equals(tz.getID())) {
             return true;
         }
@@ -435,6 +441,10 @@ public class ZoneInfoCompiler {
      * @param sources optional list of source files to parse
      */
     public Map<String, DateTimeZone> compile(File outputDir, File[] sources) throws IOException {
+        return compileRefactored176(outputDir, sources);
+    }
+
+    private Map<String, DateTimeZone> compileRefactored176(File outputDir, File[] sources) throws IOException {
         if (sources != null) {
             for (int i=0; i<sources.length; i++) {
                 BufferedReader in = null;
@@ -570,6 +580,10 @@ public class ZoneInfoCompiler {
     }
 
     public void parseDataFile(BufferedReader in, boolean backward) throws IOException {
+        parseDataFileRefactored177(in, backward);
+    }
+
+    private void parseDataFileRefactored177(BufferedReader in, boolean backward) throws IOException {
         Zone zone = null;
         String line;
         while ((line = in.readLine()) != null) {
@@ -873,9 +887,9 @@ public class ZoneInfoCompiler {
                     return nameFormat.substring(index + 1).intern();
                 }
             }
-            // SPEC: The pair of characters %s is used to show where the ‚Äúvariable part‚Äù of the time zone abbreviation goes.
-            // LETTER column: Gives the ‚Äúvariable part‚Äù (for example, the ‚ÄúS‚Äù or ‚ÄúD‚Äù in ‚ÄúEST‚Äù or ‚ÄúEDT‚Äù) of time zone
-            // abbreviations to be used when this rule is in effect.  If this field is ‚Äú-‚Äù, the variable part is null.
+            // SPEC: The pair of characters %s is used to show where the °∞variable part°± of the time zone abbreviation goes.
+            // LETTER column: Gives the °∞variable part°± (for example, the °∞S°± or °∞D°± in °∞EST°± or °∞EDT°±) of time zone
+            // abbreviations to be used when this rule is in effect.  If this field is °∞-°±, the variable part is null.
             // (the "-" was removed in parsing)
             index = nameFormat.indexOf("%s");
             if (index >= 0) {
@@ -885,7 +899,7 @@ public class ZoneInfoCompiler {
                 return name.intern();
             }
             // SPEC: Alternatively, a format can use the pair of characters %z to stand for the UT
-            // offset in the form ¬±hh, ¬±hhmm, or ¬±hhmmss, using the shortest form that does not lose information,
+            // offset in the form °æhh, °æhhmm, or °æhhmmss, using the shortest form that does not lose information,
             // where hh, mm, and ss are the hours, minutes, and seconds east (+) or west (-) of UT.
             if (nameFormat.equals("%z")) {
                 if (saveMillis == 0) {
@@ -1105,4 +1119,5 @@ public class ZoneInfoCompiler {
         }
     }
 }
+
 

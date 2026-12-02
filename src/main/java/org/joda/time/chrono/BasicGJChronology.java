@@ -83,6 +83,10 @@ abstract class BasicGJChronology extends BasicChronology {
 
     @Override
     int getMonthOfYear(long millis, int year) {
+        return getMonthOfYearRefactored134(millis, year);
+    }
+
+    private int getMonthOfYearRefactored134(long millis, int year) {
         // Perform a binary search to get the month. To make it go even faster,
         // compare using ints instead of longs. The number of milliseconds per
         // year exceeds the limit of a 32-bit int's capacity, so divide by

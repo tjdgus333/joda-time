@@ -1309,6 +1309,10 @@ public class DateTimeFormatterBuilder {
         }
 
         public int parseInto(DateTimeParserBucket bucket, CharSequence text, int position) {
+            return parseIntoRefactored147(bucket, text, position);
+        }
+
+        private int parseIntoRefactored147(DateTimeParserBucket bucket, CharSequence text, int position) {
             int limit = Math.min(iMaxParsedDigits, text.length() - position);
 
             boolean negative = false;
@@ -1507,6 +1511,10 @@ public class DateTimeFormatterBuilder {
         }
 
         public int parseInto(DateTimeParserBucket bucket, CharSequence text, int position) {
+            return parseIntoRefactored148(bucket, text, position);
+        }
+
+        private int parseIntoRefactored148(DateTimeParserBucket bucket, CharSequence text, int position) {
             int limit = text.length() - position;
 
             if (!iLenientParse) {
@@ -1818,6 +1826,12 @@ public class DateTimeFormatterBuilder {
         protected void printTo(Appendable appendable, long instant, Chronology chrono)
             throws IOException
         {
+            printToRefactored149(appendable, instant, chrono);
+        }
+
+        private void printToRefactored149(Appendable appendable, long instant, Chronology chrono)
+            throws IOException
+        {
             DateTimeField field = iFieldType.getField(chrono);
             int minDigits = iMinDigits;
 
@@ -1998,6 +2012,12 @@ public class DateTimeFormatterBuilder {
         public void printTo(
                 Appendable buf, long instant, Chronology chrono,
                 int displayOffset, DateTimeZone displayZone, Locale locale) throws IOException {
+            printToRefactored150(buf, instant, chrono, displayOffset, displayZone, locale);
+        }
+
+        private void printToRefactored150(
+                Appendable buf, long instant, Chronology chrono,
+                int displayOffset, DateTimeZone displayZone, Locale locale) throws IOException {
             if (displayZone == null) {
                 return;  // no zone
             }
@@ -2063,6 +2083,10 @@ public class DateTimeFormatterBuilder {
         }
 
         public int parseInto(DateTimeParserBucket bucket, CharSequence text, int position) {
+            return parseIntoRefactored151(bucket, text, position);
+        }
+
+        private int parseIntoRefactored151(DateTimeParserBucket bucket, CharSequence text, int position) {
             int limit = text.length() - position;
 
             zeroOffset:
@@ -2376,6 +2400,10 @@ public class DateTimeFormatterBuilder {
         }
 
         public int parseInto(DateTimeParserBucket bucket, CharSequence text, int position) {
+            return parseIntoRefactored152(bucket, text, position);
+        }
+
+        private int parseIntoRefactored152(DateTimeParserBucket bucket, CharSequence text, int position) {
             // select the base set of identifiers that do not have a slash
             List<String> suffixSet = BASE_GROUPED_IDS;
             // hunt for a slash only as far as the max prefix length
@@ -2593,6 +2621,10 @@ public class DateTimeFormatterBuilder {
         }
 
         public int parseInto(DateTimeParserBucket bucket, CharSequence text, int position) {
+            return parseIntoRefactored153(bucket, text, position);
+        }
+
+        private int parseIntoRefactored153(DateTimeParserBucket bucket, CharSequence text, int position) {
             InternalParser[] parsers = iParsers;
             int length = parsers.length;
 

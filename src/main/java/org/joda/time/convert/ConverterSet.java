@@ -45,6 +45,10 @@ class ConverterSet {
      * equally well
      */
     Converter select(Class<?> type) throws IllegalStateException {
+        return selectRefactored138(type);
+    }
+
+    private Converter selectRefactored138(Class<?> type) throws IllegalStateException {
         // Check the hashtable first.
         Entry[] entries = iSelectEntries;
         int length = entries.length;
@@ -136,6 +140,10 @@ class ConverterSet {
      * @throws NullPointerException if converter is null
      */
     ConverterSet add(Converter converter, Converter[] removed) {
+        return addRefactored139(converter, removed);
+    }
+
+    private ConverterSet addRefactored139(Converter converter, Converter[] removed) {
         Converter[] converters = iConverters;
         int length = converters.length;
 
@@ -240,6 +248,10 @@ class ConverterSet {
      * efficiently.
      */
     private static Converter selectSlow(ConverterSet set, Class<?> type) {
+        return selectSlowRefactored140(set, type);
+    }
+
+    private static Converter selectSlowRefactored140(ConverterSet set, Class<?> type) {
         Converter[] converters = set.iConverters;
         int length = converters.length;
         Converter converter;

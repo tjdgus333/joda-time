@@ -359,6 +359,10 @@ public abstract class AssembledChronology extends BaseChronology {
     }
 
     private void setFields() {
+        setFieldsRefactored132();
+    }
+
+    private void setFieldsRefactored132() {
         Fields fields = new Fields();
         if (iBase != null) {
             fields.copyFieldsFrom(iBase);
@@ -485,6 +489,10 @@ public abstract class AssembledChronology extends BaseChronology {
          * @param chrono  the chronology to copy from, not null
          */
         public void copyFieldsFrom(Chronology chrono) {
+            copyFieldsFromRefactored133(chrono);
+        }
+
+        private void copyFieldsFromRefactored133(Chronology chrono) {
             {
                 DurationField f;
                 if (isSupported(f = chrono.millis())) {

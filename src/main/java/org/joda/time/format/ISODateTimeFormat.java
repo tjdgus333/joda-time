@@ -217,6 +217,14 @@ public class ISODateTimeFormat {
         Collection<DateTimeFieldType> fields,
         boolean extended,
         boolean strictISO) {
+        return dateByMonthRefactored157(bld, fields, extended, strictISO);
+    }
+
+    private static boolean dateByMonthRefactored157(
+        DateTimeFormatterBuilder bld,
+        Collection<DateTimeFieldType> fields,
+        boolean extended,
+        boolean strictISO) {
         
         boolean reducedPrec = false;
         if (fields.remove(DateTimeFieldType.year())) {
@@ -322,6 +330,14 @@ public class ISODateTimeFormat {
         Collection<DateTimeFieldType> fields,
         boolean extended,
         boolean strictISO) {
+        return dateByWeekRefactored158(bld, fields, extended, strictISO);
+    }
+
+    private static boolean dateByWeekRefactored158(
+        DateTimeFormatterBuilder bld,
+        Collection<DateTimeFieldType> fields,
+        boolean extended,
+        boolean strictISO) {
         
         boolean reducedPrec = false;
         if (fields.remove(DateTimeFieldType.weekyear())) {
@@ -388,6 +404,16 @@ public class ISODateTimeFormat {
      * @since 1.1
      */
     private static void time(
+        DateTimeFormatterBuilder bld,
+        Collection<DateTimeFieldType> fields,
+        boolean extended,
+        boolean strictISO,
+        boolean reducedPrec,
+        boolean datePresent) {
+        timeRefactored159(bld, fields, extended, strictISO, reducedPrec, datePresent);
+    }
+
+    private static void timeRefactored159(
         DateTimeFormatterBuilder bld,
         Collection<DateTimeFieldType> fields,
         boolean extended,

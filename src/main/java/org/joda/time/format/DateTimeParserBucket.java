@@ -435,6 +435,10 @@ public class DateTimeParserBucket {
      * @since 2.4
      */
     public long computeMillis(boolean resetFields, CharSequence text) {
+        return computeMillisRefactored154(resetFields, text);
+    }
+
+    private long computeMillisRefactored154(boolean resetFields, CharSequence text) {
         SavedField[] savedFields = iSavedFields;
         int count = iSavedFieldsCount;
         if (iSavedFieldsShared) {

@@ -54,6 +54,10 @@ public class DefaultNameProvider implements NameProvider {
     }
 
     private synchronized String[] getNameSet(Locale locale, String id, String nameKey) {
+        return getNameSetRefactored172(locale, id, nameKey);
+    }
+
+    private synchronized String[] getNameSetRefactored172(Locale locale, String id, String nameKey) {
         if (locale == null || id == null || nameKey == null) {
             return null;
         }
@@ -113,6 +117,10 @@ public class DefaultNameProvider implements NameProvider {
     }
 
     private synchronized String[] getNameSet(Locale locale, String id, String nameKey, boolean standardTime) {
+        return getNameSetRefactored173(locale, id, nameKey, standardTime);
+    }
+
+    private synchronized String[] getNameSetRefactored173(Locale locale, String id, String nameKey, boolean standardTime) {
         if (locale == null || id == null || nameKey == null) {
             return null;
         }

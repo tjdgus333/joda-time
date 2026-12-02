@@ -404,6 +404,10 @@ public class DateTimeFormat {
      * @see #forPattern
      */
     private static void parsePatternTo(DateTimeFormatterBuilder builder, String pattern) {
+        parsePatternToRefactored145(builder, pattern);
+    }
+
+    private static void parsePatternToRefactored145(DateTimeFormatterBuilder builder, String pattern) {
         int length = pattern.length();
         int[] indexRef = new int[1];
 
@@ -578,6 +582,10 @@ public class DateTimeFormat {
      * @return the parsed token
      */
     private static String parseToken(String pattern, int[] indexRef) {
+        return parseTokenRefactored146(pattern, indexRef);
+    }
+
+    private static String parseTokenRefactored146(String pattern, int[] indexRef) {
         StringBuilder buf = new StringBuilder();
 
         int i = indexRef[0];
@@ -727,9 +735,7 @@ public class DateTimeFormat {
      * @return the formatter
      */
     private static DateTimeFormatter createFormatterForStyleIndex(int dateStyle, int timeStyle) {
-        int index = ((dateStyle << 2) + dateStyle) + timeStyle;  // (dateStyle * 5 + timeStyle);
-        // Should never happen but do a double check...
-        if (index >= cStyleCache.length()) {
+        int index = ((dateStyle << 2) + dateStyle) + timeStyle;                  if (index >= cStyleCache.length()) {
             return createDateTimeFormatter(dateStyle, timeStyle);
         }
         DateTimeFormatter f = cStyleCache.get(index);
@@ -905,3 +911,4 @@ public class DateTimeFormat {
         }
     }
 }
+

@@ -455,6 +455,10 @@ public final class Partial
      * @throws IllegalArgumentException if the value is null or invalid
      */
     public Partial with(DateTimeFieldType fieldType, int value) {
+        return withRefactored130(fieldType, value);
+    }
+
+    private Partial withRefactored130(DateTimeFieldType fieldType, int value) {
         if (fieldType == null) {
             throw new IllegalArgumentException("The field type must not be null");
         }

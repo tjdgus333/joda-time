@@ -67,6 +67,10 @@ public class FormatUtils {
      * @since 2.4
      */
     public static void appendPaddedInteger(Appendable appenadble, int value, int size) throws IOException {
+        appendPaddedIntegerRefactored155(appenadble, value, size);
+    }
+
+    private static void appendPaddedIntegerRefactored155(Appendable appenadble, int value, int size) throws IOException {
         if (value < 0) {
             appenadble.append('-');
             if (value != Integer.MIN_VALUE) {
@@ -180,6 +184,10 @@ public class FormatUtils {
      * @throws IOException if an IO error occurs
      */
     public static void writePaddedInteger(Writer out, int value, int size) throws IOException {
+        writePaddedIntegerRefactored156(out, value, size);
+    }
+
+    private static void writePaddedIntegerRefactored156(Writer out, int value, int size) throws IOException {
         if (value < 0) {
             out.write('-');
             if (value != Integer.MIN_VALUE) {

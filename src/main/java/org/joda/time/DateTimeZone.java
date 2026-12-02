@@ -366,6 +366,10 @@ public abstract class DateTimeZone implements Serializable {
      * @throws IllegalArgumentException if the zone is not recognised
      */
     public static DateTimeZone forTimeZone(TimeZone zone) {
+        return forTimeZoneRefactored126(zone);
+    }
+
+    private static DateTimeZone forTimeZoneRefactored126(TimeZone zone) {
         if (zone == null) {
             return getDefault();
         }
@@ -953,6 +957,10 @@ public abstract class DateTimeZone implements Serializable {
      * @return the millisecond offset to subtract from local time to get UTC time
      */
     public int getOffsetFromLocal(long instantLocal) {
+        return getOffsetFromLocalRefactored127(instantLocal);
+    }
+
+    private int getOffsetFromLocalRefactored127(long instantLocal) {
         // get the offset at instantLocal (first estimate)
         final int offsetLocal = getOffset(instantLocal);
         // adjust instantLocal using the estimate and recalc the offset
@@ -1051,6 +1059,10 @@ public abstract class DateTimeZone implements Serializable {
      * @since 1.5
      */
     public long convertLocalToUTC(long instantLocal, boolean strict) {
+        return convertLocalToUTCRefactored128(instantLocal, strict);
+    }
+
+    private long convertLocalToUTCRefactored128(long instantLocal, boolean strict) {
         // get the offset at instantLocal (first estimate)
         int offsetLocal = getOffset(instantLocal);
         // adjust instantLocal using the estimate and recalc the offset
@@ -1174,7 +1186,6 @@ public abstract class DateTimeZone implements Serializable {
           return earlierOrLater ? instant + diff : instant;
         }
     }
-//    System.out.println(new DateTime(transitionStart, DateTimeZone.UTC) + " " + new DateTime(transitionStart, this));
 
     //-----------------------------------------------------------------------
     /**
@@ -1365,3 +1376,4 @@ public abstract class DateTimeZone implements Serializable {
     }
 
 }
+

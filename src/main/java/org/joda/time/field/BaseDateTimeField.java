@@ -314,6 +314,10 @@ public abstract class BaseDateTimeField extends DateTimeField {
      */
     @Override
     public int[] add(ReadablePartial instant, int fieldIndex, int[] values, int valueToAdd) {
+        return addRefactored143(instant, fieldIndex, values, valueToAdd);
+    }
+
+    private int[] addRefactored143(ReadablePartial instant, int fieldIndex, int[] values, int valueToAdd) {
         if (valueToAdd == 0) {
             return values;
         }
@@ -396,6 +400,10 @@ public abstract class BaseDateTimeField extends DateTimeField {
      */
     @Override
     public int[] addWrapPartial(ReadablePartial instant, int fieldIndex, int[] values, int valueToAdd) {
+        return addWrapPartialRefactored144(instant, fieldIndex, values, valueToAdd);
+    }
+
+    private int[] addWrapPartialRefactored144(ReadablePartial instant, int fieldIndex, int[] values, int valueToAdd) {
         if (valueToAdd == 0) {
             return values;
         }
