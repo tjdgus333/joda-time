@@ -56,9 +56,7 @@ class ConverterSet {
             if (e.iType == type) {
                 return e.iConverter;
             }
-            if (++index >= length) {
-                index = 0;
-            }
+            index = (index + 1) & (length - 1);
         }
 
         // Not found in the hashtable, so do actual work.
@@ -99,9 +97,7 @@ class ConverterSet {
             type = e.iType;
             index = type == null ? 0 : type.hashCode() & (newLength - 1);
             while (newEntries[index] != null) {
-                if (++index >= newLength) {
-                    index = 0;
-                }
+                index = (index + 1) & (newLength - 1);
             }
             newEntries[index] = e;
         }
@@ -152,14 +148,9 @@ class ConverterSet {
             if (converter.getSupportedType() == existing.getSupportedType()) {
                 // Replace the converter.
                 Converter[] copy = new Converter[length];
-                    
-                for (int j=0; j<length; j++) {
-                    if (j != i) {
-                        copy[j] = converters[j];
-                    } else {
-                        copy[j] = converter;
-                    }
-                }
+                System.arraycopy(converters, 0, copy, 0, i);
+                copy[i] = converter;
+                System.arraycopy(converters, i + 1, copy, i + 1, length - i - 1);
 
                 if (removed != null) {
                     removed[0] = existing;

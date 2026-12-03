@@ -104,31 +104,21 @@ class StringConverter extends AbstractConverter
         String original = (String) object;
         String str = original;
         int len = str.length();
-        if (len >= 4 &&
-            (str.charAt(0) == 'P' || str.charAt(0) == 'p') &&
-            (str.charAt(1) == 'T' || str.charAt(1) == 't') &&
-            (str.charAt(len - 1) == 'S' || str.charAt(len - 1) == 's')) {
-            // ok
-        } else {
+        boolean validFormat = len >= 4 &&
+                (str.charAt(0) == 'P' || str.charAt(0) == 'p') &&
+                (str.charAt(1) == 'T' || str.charAt(1) == 't') &&
+                (str.charAt(len - 1) == 'S' || str.charAt(len - 1) == 's');
+        if (!validFormat) {
             throw new IllegalArgumentException("Invalid format: \"" + original + '"');
         }
         str = str.substring(2, len - 1);
-        int dot = -1;
-        boolean negative = false;
-        for (int i = 0; i < str.length(); i++) {
-            if (str.charAt(i) >= '0' && str.charAt(i) <= '9') {
-                // ok
-            } else if (i == 0 && str.charAt(0) == '-') {
-                // ok
-                negative = true;
-            } else if (i > (negative ? 1 : 0) && str.charAt(i) == '.' && dot == -1) {
-                // ok
-                dot = i;
-            } else {
-                throw new IllegalArgumentException("Invalid format: \"" + original + '"');
-            }
+        if (!str.matches("-?[0-9]+(\\.[0-9]*)?")) {
+            throw new IllegalArgumentException("Invalid format: \"" + original + '"');
         }
-        long millis = 0, seconds = 0;
+        boolean negative = str.charAt(0) == '-';
+        int dot = str.indexOf('.');
+        long millis = 0;
+        long seconds;
         int firstDigit = negative ? 1 : 0;
         if (dot > 0) {
             seconds = Long.parseLong(str.substring(firstDigit, dot));
@@ -144,9 +134,8 @@ class StringConverter extends AbstractConverter
         }
         if (negative) {
             return FieldUtils.safeAdd(FieldUtils.safeMultiply(-seconds, 1000), -millis);
-        } else {
-            return FieldUtils.safeAdd(FieldUtils.safeMultiply(seconds, 1000), millis);
         }
+        return FieldUtils.safeAdd(FieldUtils.safeMultiply(seconds, 1000), millis);
     }
 
     //-----------------------------------------------------------------------
@@ -207,7 +196,7 @@ class StringConverter extends AbstractConverter
         
         // before slash
         char c = leftStr.charAt(0);
-        if (c == 'P' || c == 'p') {
+        if (Character.toUpperCase(c) == 'P') {
             period = periodParser.withParseType(getPeriodType(leftStr)).parsePeriod(leftStr);
         } else {
             DateTime start = dateTimeParser.parseDateTime(leftStr);
@@ -217,7 +206,7 @@ class StringConverter extends AbstractConverter
         
         // after slash
         c = rightStr.charAt(0);
-        if (c == 'P' || c == 'p') {
+        if (Character.toUpperCase(c) == 'P') {
             if (period != null) {
                 throw new IllegalArgumentException("Interval composed of two durations: " + str);
             }

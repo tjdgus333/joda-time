@@ -474,20 +474,21 @@ public class DateTimeParserBucket {
         }
         
         if (iOffset != null) {
-            millis -= iOffset;
-        } else if (iZone != null) {
-            int offset = iZone.getOffsetFromLocal(millis);
-            millis -= offset;
-            if (offset != iZone.getOffset(millis)) {
-                String message = "Illegal instant due to time zone offset transition (" + iZone + ')';
-                if (text != null) {
-                    message = "Cannot parse \"" + text + "\": " + message;
-                }
-                throw new IllegalInstantException(message);
-            }
+            return millis - iOffset;
         }
-        
-        return millis;
+        if (iZone == null) {
+            return millis;
+        }
+        int offset = iZone.getOffsetFromLocal(millis);
+        millis -= offset;
+        if (offset == iZone.getOffset(millis)) {
+            return millis;
+        }
+        String message = "Illegal instant due to time zone offset transition (" + iZone + ')';
+        if (text != null) {
+            message = "Cannot parse \"" + text + "\": " + message;
+        }
+        throw new IllegalInstantException(message);
     }
     
     /**

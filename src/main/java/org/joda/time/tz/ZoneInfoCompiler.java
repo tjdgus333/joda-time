@@ -145,26 +145,28 @@ public class ZoneInfoCompiler {
 
         int i;
         for (i = 0; i < args.length; i++) {
-            if ("-src".equals(args[i])) {
+            String option = args[i];
+            if ("-src".equals(option) || "-dst".equals(option)) {
                 if (++i >= args.length) {
                     printUsage();
                     return;
                 }
-                inputDir = new File(args[i]);
-            } else if ("-dst".equals(args[i])) {
-                if (++i >= args.length) {
-                    printUsage();
-                    return;
+                if ("-src".equals(option)) {
+                    inputDir = new File(args[i]);
+                } else {
+                    outputDir = new File(args[i]);
                 }
-                outputDir = new File(args[i]);
-            } else if ("-verbose".equals(args[i])) {
+                continue;
+            }
+            if ("-verbose".equals(option)) {
                 verbose = true;
-            } else if ("-?".equals(args[i])) {
+                continue;
+            }
+            if ("-?".equals(option)) {
                 printUsage();
                 return;
-            } else {
-                break;
             }
+            break;
         }
 
         if (i >= args.length) {

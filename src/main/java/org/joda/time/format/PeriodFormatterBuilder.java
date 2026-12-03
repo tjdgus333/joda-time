@@ -979,33 +979,37 @@ public class PeriodFormatterBuilder {
         private volatile String[] iOtherAffixes;
 
         public void finish(Set<PeriodFieldAffix> periodFieldAffixesToIgnore) {
-            if (iOtherAffixes == null) {
-                // Calculate the shortest affix in this instance.
-                int shortestAffixLength = Integer.MAX_VALUE;
-                String shortestAffix = null;
-                for (String affix : getAffixes()) {
-                    if (affix.length() < shortestAffixLength) {
-                        shortestAffixLength = affix.length();
-                        shortestAffix = affix;
-                    }
-                }
-                
-                // Pick only affixes that are longer than the shortest affix in this instance.
-                // This will reduce the number of parse operations and thus speed up the PeriodFormatter.
-                // also need to pick affixes that differ only in case (but not those that are identical)
-                Set<String> affixesToIgnore = new HashSet<String>();
-                for (PeriodFieldAffix periodFieldAffixToIgnore : periodFieldAffixesToIgnore) {
-                    if (periodFieldAffixToIgnore != null) {
-                        for (String affixToIgnore : periodFieldAffixToIgnore.getAffixes()) {
-                            if (affixToIgnore.length() > shortestAffixLength ||
-                                    (affixToIgnore.equalsIgnoreCase(shortestAffix) && !affixToIgnore.equals(shortestAffix))) {
-                                affixesToIgnore.add(affixToIgnore);
-                            }
-                        }                       
-                    }
-                }
-                iOtherAffixes = affixesToIgnore.toArray(new String[affixesToIgnore.size()]);
+            if (iOtherAffixes != null) {
+                return;
             }
+            // Calculate the shortest affix in this instance.
+            int shortestAffixLength = Integer.MAX_VALUE;
+            String shortestAffix = null;
+            for (String affix : getAffixes()) {
+                if (affix.length() < shortestAffixLength) {
+                    shortestAffixLength = affix.length();
+                    shortestAffix = affix;
+                }
+            }
+            
+            // Pick only affixes that are longer than the shortest affix in this instance.
+            // This will reduce the number of parse operations and thus speed up the PeriodFormatter.
+            // also need to pick affixes that differ only in case (but not those that are identical)
+            Set<String> affixesToIgnore = new HashSet<String>();
+            for (PeriodFieldAffix periodFieldAffixToIgnore : periodFieldAffixesToIgnore) {
+                if (periodFieldAffixToIgnore == null) {
+                    continue;
+                }
+                for (String affixToIgnore : periodFieldAffixToIgnore.getAffixes()) {
+                    boolean longer = affixToIgnore.length() > shortestAffixLength;
+                    boolean differsOnlyInCase = affixToIgnore.equalsIgnoreCase(shortestAffix) &&
+                            !affixToIgnore.equals(shortestAffix);
+                    if (longer || differsOnlyInCase) {
+                        affixesToIgnore.add(affixToIgnore);
+                    }
+                }
+            }
+            iOtherAffixes = affixesToIgnore.toArray(new String[affixesToIgnore.size()]);
         }
 
         /**
@@ -1975,21 +1979,22 @@ public class PeriodFormatterBuilder {
             int sum = before.calculatePrintedLength(period, locale)
                     + after.calculatePrintedLength(period, locale);
             
-            if (iUseBefore) {
-                if (before.countFieldsToPrint(period, 1, locale) > 0) {
-                    if (iUseAfter) {
-                        int afterCount = after.countFieldsToPrint(period, 2, locale);
-                        if (afterCount > 0) {
-                            sum += (afterCount > 1 ? iText : iFinalText).length();
-                        }
-                    } else {
-                        sum += iText.length();
-                    }
+            if (!iUseBefore) {
+                if (iUseAfter && after.countFieldsToPrint(period, 1, locale) > 0) {
+                    sum += iText.length();
                 }
-            } else if (iUseAfter && after.countFieldsToPrint(period, 1, locale) > 0) {
-                sum += iText.length();
+                return sum;
             }
-            
+            if (before.countFieldsToPrint(period, 1, locale) <= 0) {
+                return sum;
+            }
+            if (!iUseAfter) {
+                return sum + iText.length();
+            }
+            int afterCount = after.countFieldsToPrint(period, 2, locale);
+            if (afterCount > 0) {
+                sum += (afterCount > 1 ? iText : iFinalText).length();
+            }
             return sum;
         }
 
@@ -1998,19 +2003,23 @@ public class PeriodFormatterBuilder {
             PeriodPrinter after = iAfterPrinter;
             
             before.printTo(buf, period, locale);
-            if (iUseBefore) {
-                if (before.countFieldsToPrint(period, 1, locale) > 0) {
-                    if (iUseAfter) {
-                        int afterCount = after.countFieldsToPrint(period, 2, locale);
-                        if (afterCount > 0) {
-                            buf.append(afterCount > 1 ? iText : iFinalText);
-                        }
-                    } else {
-                        buf.append(iText);
+            String separator = null;
+            if (!iUseBefore) {
+                if (iUseAfter && after.countFieldsToPrint(period, 1, locale) > 0) {
+                    separator = iText;
+                }
+            } else if (before.countFieldsToPrint(period, 1, locale) > 0) {
+                if (!iUseAfter) {
+                    separator = iText;
+                } else {
+                    int afterCount = after.countFieldsToPrint(period, 2, locale);
+                    if (afterCount > 0) {
+                        separator = afterCount > 1 ? iText : iFinalText;
                     }
                 }
-            } else if (iUseAfter && after.countFieldsToPrint(period, 1, locale) > 0) {
-                buf.append(iText);
+            }
+            if (separator != null) {
+                buf.append(separator);
             }
             after.printTo(buf, period, locale);
         }
@@ -2020,19 +2029,23 @@ public class PeriodFormatterBuilder {
             PeriodPrinter after = iAfterPrinter;
             
             before.printTo(out, period, locale);
-            if (iUseBefore) {
-                if (before.countFieldsToPrint(period, 1, locale) > 0) {
-                    if (iUseAfter) {
-                        int afterCount = after.countFieldsToPrint(period, 2, locale);
-                        if (afterCount > 0) {
-                            out.write(afterCount > 1 ? iText : iFinalText);
-                        }
-                    } else {
-                        out.write(iText);
+            String separator = null;
+            if (!iUseBefore) {
+                if (iUseAfter && after.countFieldsToPrint(period, 1, locale) > 0) {
+                    separator = iText;
+                }
+            } else if (before.countFieldsToPrint(period, 1, locale) > 0) {
+                if (!iUseAfter) {
+                    separator = iText;
+                } else {
+                    int afterCount = after.countFieldsToPrint(period, 2, locale);
+                    if (afterCount > 0) {
+                        separator = afterCount > 1 ? iText : iFinalText;
                     }
                 }
-            } else if (iUseAfter && after.countFieldsToPrint(period, 1, locale) > 0) {
-                out.write(iText);
+            }
+            if (separator != null) {
+                out.write(separator);
             }
             after.printTo(out, period, locale);
         }
@@ -2055,14 +2068,14 @@ public class PeriodFormatterBuilder {
                 int length = parsedForms.length;
                 for (int i=0; i < length; i++) {
                     String parsedForm = parsedForms[i];
-                    if ((parsedForm == null || parsedForm.length() == 0) ||
-                        periodStr.regionMatches(true, position, parsedForm, 0, parsedForm.length())) {
-                        
-                        parsedFormLength = (parsedForm == null ? 0 : parsedForm.length());
-                        position += parsedFormLength;
-                        found = true;
-                        break;
+                    if (parsedForm != null && parsedForm.length() != 0 &&
+                        !periodStr.regionMatches(true, position, parsedForm, 0, parsedForm.length())) {
+                        continue;
                     }
+                    parsedFormLength = parsedForm == null ? 0 : parsedForm.length();
+                    position += parsedFormLength;
+                    found = true;
+                    break;
                 }
             }
 

@@ -1311,17 +1311,12 @@ public class DateTimeFormatterBuilder {
         public int parseInto(DateTimeParserBucket bucket, CharSequence text, int position) {
             int limit = Math.min(iMaxParsedDigits, text.length() - position);
 
-            boolean negative = false;
-            boolean positive = false;
             int length = 0;
             while (length < limit) {
                 char c = text.charAt(position + length);
                 if (length == 0 && (c == '-' || c == '+') && iSigned) {
-                    negative = c == '-';
-                    positive = c == '+';
-
                     // Next character must be a digit.
-                    if (length + 1 >= limit || 
+                    if (length + 1 >= limit ||
                         (c = text.charAt(position + length + 1)) < '0' || c > '9') {
                         break;
                     }
@@ -1341,37 +1336,10 @@ public class DateTimeFormatterBuilder {
                 return ~position;
             }
 
-            int value;
-            if (length >= 9) {
-                // Since value may exceed integer limits, use stock parser
-                // which checks for this.
-                if (positive) {
-                    value = Integer.parseInt(text.subSequence(position + 1, position += length).toString());
-                } else {
-                    value = Integer.parseInt(text.subSequence(position, position += length).toString());
-                }
-//                value = Integer.parseInt(text.subSequence(position, position += length).toString());
-            } else {
-                int i = position;
-                if (negative || positive) {
-                    i++;
-                }
-                try {
-                    value = text.charAt(i++) - '0';
-                } catch (StringIndexOutOfBoundsException e) {
-                    return ~position;
-                }
-                position += length;
-                while (i < position) {
-                    value = ((value << 3) + (value << 1)) + text.charAt(i++) - '0';
-                }
-                if (negative) {
-                    value = -value;
-                }
-            }
-
+            int end = position + length;
+            int value = Integer.parseInt(text.subSequence(position, end).toString());
             bucket.saveField(iFieldType, value);
-            return position;
+            return end;
         }
     }
 
@@ -1515,23 +1483,22 @@ public class DateTimeFormatterBuilder {
                     return ~position;
                 }
             } else {
+                int start = position;
                 boolean hasSignChar = false;
                 boolean negative = false;
+                if (limit > 0) {
+                    char sign = text.charAt(position);
+                    if (sign == '-' || sign == '+') {
+                        hasSignChar = true;
+                        negative = sign == '-';
+                        position++;
+                        limit--;
+                    }
+                }
+
                 int length = 0;
                 while (length < limit) {
                     char c = text.charAt(position + length);
-                    if (length == 0 && (c == '-' || c == '+')) {
-                        hasSignChar = true;
-                        negative = c == '-';
-                        if (negative) {
-                            length++;
-                        } else {
-                            // Skip the '+' for parseInt to succeed.
-                            position++;
-                            limit--;
-                        }
-                        continue;
-                    }
                     if (c < '0' || c > '9') {
                         break;
                     }
@@ -1539,34 +1506,15 @@ public class DateTimeFormatterBuilder {
                 }
                 
                 if (length == 0) {
+                    if (negative) {
+                        Integer.parseInt("-");
+                    }
                     return ~position;
                 }
 
                 if (hasSignChar || length != 2) {
-                    int value;
-                    if (length >= 9) {
-                        // Since value may exceed integer limits, use stock
-                        // parser which checks for this.
-                        value = Integer.parseInt(text.subSequence(position, position += length).toString());
-                    } else {
-                        int i = position;
-                        if (negative) {
-                            i++;
-                        }
-                        try {
-                            value = text.charAt(i++) - '0';
-                        } catch (StringIndexOutOfBoundsException e) {
-                            return ~position;
-                        }
-                        position += length;
-                        while (i < position) {
-                            value = ((value << 3) + (value << 1)) + text.charAt(i++) - '0';
-                        }
-                        if (negative) {
-                            value = -value;
-                        }
-                    }
-                    
+                    position += length;
+                    int value = Integer.parseInt(text.subSequence(start, position).toString());
                     bucket.saveField(iType, value);
                     return position;
                 }
@@ -1857,17 +1805,12 @@ public class DateTimeFormatterBuilder {
 
             if (minDigits < digits) {
                 // Chop off as many trailing zero digits as necessary.
-                while (minDigits < digits) {
-                    if (length <= 1 || str.charAt(length - 1) != '0') {
-                        break;
-                    }
+                while (minDigits < digits && length > 1 && str.charAt(length - 1) == '0') {
                     digits--;
                     length--;
                 }
                 if (length < str.length()) {
-                    for (int i=0; i<length; i++) {
-                        appendable.append(str.charAt(i));
-                    }
+                    appendable.append(str, 0, length);
                     return;
                 }
             }
@@ -2615,26 +2558,25 @@ public class DateTimeFormatterBuilder {
                     break;
                 }
                 int parsePos = parser.parseInto(bucket, text, position);
-                if (parsePos >= position) {
-                    if (parsePos > bestValidPos) {
-                        if (parsePos >= text.length() ||
-                            (i + 1) >= length || parsers[i + 1] == null) {
-
-                            // Completely parsed text or no more parsers to
-                            // check. Skip the rest.
-                            return parsePos;
-                        }
-                        bestValidPos = parsePos;
-                        bestValidState = bucket.saveState();
+                if (parsePos < position) {
+                    parsePos = ~parsePos;
+                    if (parsePos > bestInvalidPos) {
+                        bestInvalidPos = parsePos;
                     }
-                } else {
-                    if (parsePos < 0) {
-                        parsePos = ~parsePos;
-                        if (parsePos > bestInvalidPos) {
-                            bestInvalidPos = parsePos;
-                        }
-                    }
+                    bucket.restoreState(originalState);
+                    continue;
                 }
+                if (parsePos <= bestValidPos) {
+                    bucket.restoreState(originalState);
+                    continue;
+                }
+                if (parsePos >= text.length() || (i + 1) >= length || parsers[i + 1] == null) {
+                    // Completely parsed text or no more parsers to
+                    // check. Skip the rest.
+                    return parsePos;
+                }
+                bestValidPos = parsePos;
+                bestValidState = bucket.saveState();
                 bucket.restoreState(originalState);
             }
 

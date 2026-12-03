@@ -403,14 +403,12 @@ public class DateTimeZoneBuilder {
     private boolean addTransition(ArrayList<Transition> transitions, Transition tr) {
         int size = transitions.size();
         if (size == 0) {
-//            System.out.println("Adding   " + tr);
             transitions.add(tr);
             return true;
         }
 
         Transition last = transitions.get(size - 1);
         if (!tr.isTransitionFrom(last)) {
-//            System.out.println("Rejected " + tr);
             return false;
         }
 
@@ -427,14 +425,10 @@ public class DateTimeZoneBuilder {
 
         if (newLocal != lastLocal) {
             transitions.add(tr);
-//            System.out.println("Adding   " + tr);
             return true;
         }
         Transition previous = transitions.remove(size - 1);
         Transition adjusted = tr.withMillis(previous.getMillis());
-//        System.out.println("Current  " + tr);
-//        System.out.println("Previous " + previous);
-//        System.out.println("Adjusted " + adjusted);
         return addTransition(transitions, adjusted);
     }
 

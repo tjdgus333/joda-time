@@ -392,26 +392,22 @@ public abstract class DateTimeZone implements Serializable {
         }
 
         // Support GMT+/-hh:mm formats
-        if (convId == null) {
-            convId = id;
-            if (convId.startsWith("GMT+") || convId.startsWith("GMT-")) {
-                convId = convId.substring(3);
-                if (convId.length() > 2) {
-                    char firstDigit = convId.charAt(1);
-                    if (firstDigit > '9' && Character.isDigit(firstDigit)) {
-                        convId = convertToAsciiNumber(convId);
-                    }
-                }
-                int offset = parseOffset(convId);
-                if (offset == 0L) {
-                    return DateTimeZone.UTC;
-                } else {
-                    convId = printOffset(offset);
-                    return fixedOffsetZone(convId, offset);
-                }
+        if (convId != null || (!id.startsWith("GMT+") && !id.startsWith("GMT-"))) {
+            throw new IllegalArgumentException("The datetime zone id '" + id + "' is not recognised");
+        }
+        convId = id.substring(3);
+        if (convId.length() > 2) {
+            char firstDigit = convId.charAt(1);
+            if (firstDigit > '9' && Character.isDigit(firstDigit)) {
+                convId = convertToAsciiNumber(convId);
             }
         }
-        throw new IllegalArgumentException("The datetime zone id '" + id + "' is not recognised");
+        int offset = parseOffset(convId);
+        if (offset == 0L) {
+            return DateTimeZone.UTC;
+        }
+        convId = printOffset(offset);
+        return fixedOffsetZone(convId, offset);
     }
 
     private static String convertToAsciiNumber(String convId) {
@@ -962,33 +958,32 @@ public abstract class DateTimeZone implements Serializable {
         if (offsetLocal != offsetAdjusted) {
             // we need to ensure that time is always after the DST gap
             // this happens naturally for positive offsets, but not for negative
-            if ((offsetLocal - offsetAdjusted) < 0) {
-                // if we just return offsetAdjusted then the time is pushed
-                // back before the transition, whereas it should be
-                // on or after the transition
-                long nextLocal = nextTransition(instantAdjusted);
-                if (nextLocal == (instantLocal - offsetLocal)) {
-                    nextLocal = Long.MAX_VALUE;
-                }
-                long nextAdjusted = nextTransition(instantLocal - offsetAdjusted);
-                if (nextAdjusted == (instantLocal - offsetAdjusted)) {
-                    nextAdjusted = Long.MAX_VALUE;
-                }
-                if (nextLocal != nextAdjusted) {
-                    return offsetLocal;
-                }
+            if ((offsetLocal - offsetAdjusted) >= 0) {
+                return offsetAdjusted;
             }
-        } else if (offsetLocal >= 0) {
-            long prev = previousTransition(instantAdjusted);
-            if (prev < instantAdjusted) {
-                int offsetPrev = getOffset(prev);
-                int diff = offsetPrev - offsetLocal;
-                if (instantAdjusted - prev <= diff) {
-                    return offsetPrev;
-                }
+            // if we just return offsetAdjusted then the time is pushed
+            // back before the transition, whereas it should be
+            // on or after the transition
+            long nextLocal = nextTransition(instantAdjusted);
+            if (nextLocal == (instantLocal - offsetLocal)) {
+                nextLocal = Long.MAX_VALUE;
             }
+            long nextAdjusted = nextTransition(instantLocal - offsetAdjusted);
+            if (nextAdjusted == (instantLocal - offsetAdjusted)) {
+                nextAdjusted = Long.MAX_VALUE;
+            }
+            return nextLocal != nextAdjusted ? offsetLocal : offsetAdjusted;
         }
-        return offsetAdjusted;
+        if (offsetLocal < 0) {
+            return offsetAdjusted;
+        }
+        long prev = previousTransition(instantAdjusted);
+        if (prev >= instantAdjusted) {
+            return offsetAdjusted;
+        }
+        int offsetPrev = getOffset(prev);
+        int diff = offsetPrev - offsetLocal;
+        return instantAdjusted - prev <= diff ? offsetPrev : offsetAdjusted;
     }
 
     /**
@@ -1056,32 +1051,27 @@ public abstract class DateTimeZone implements Serializable {
         // adjust instantLocal using the estimate and recalc the offset
         int offset = getOffset(instantLocal - offsetLocal);
         // if the offsets differ, we must be near a DST boundary
-        if (offsetLocal != offset) {
-            // if strict then always check if in DST gap
-            // otherwise only check if zone in Western hemisphere (as the
-            // value of offset is already correct for Eastern hemisphere)
-            if (strict || offsetLocal < 0) {
-                // determine if we are in the DST gap
-                long nextLocal = nextTransition(instantLocal - offsetLocal);
-                if (nextLocal == (instantLocal - offsetLocal)) {
-                    nextLocal = Long.MAX_VALUE;
+        boolean checkForGap = offsetLocal != offset && (strict || offsetLocal < 0);
+        if (checkForGap) {
+            // determine if we are in the DST gap
+            long nextLocal = nextTransition(instantLocal - offsetLocal);
+            if (nextLocal == (instantLocal - offsetLocal)) {
+                nextLocal = Long.MAX_VALUE;
+            }
+            long nextAdjusted = nextTransition(instantLocal - offset);
+            if (nextAdjusted == (instantLocal - offset)) {
+                nextAdjusted = Long.MAX_VALUE;
+            }
+            if (nextLocal != nextAdjusted) {
+                // yes we are in the DST gap
+                if (strict) {
+                    // DST gap is not acceptable
+                    throw new IllegalInstantException(instantLocal, getID());
                 }
-                long nextAdjusted = nextTransition(instantLocal - offset);
-                if (nextAdjusted == (instantLocal - offset)) {
-                    nextAdjusted = Long.MAX_VALUE;
-                }
-                if (nextLocal != nextAdjusted) {
-                    // yes we are in the DST gap
-                    if (strict) {
-                        // DST gap is not acceptable
-                        throw new IllegalInstantException(instantLocal, getID());
-                    } else {
-                        // DST gap is acceptable, but for the Western hemisphere
-                        // the offset is wrong and will result in local times
-                        // before the cutover so use the offsetLocal instead
-                        offset = offsetLocal;
-                    }
-                }
+                // DST gap is acceptable, but for the Western hemisphere
+                // the offset is wrong and will result in local times
+                // before the cutover so use the offsetLocal instead
+                offset = offsetLocal;
             }
         }
         // check for overflow

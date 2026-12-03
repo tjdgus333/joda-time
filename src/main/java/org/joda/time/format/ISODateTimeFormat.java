@@ -218,7 +218,6 @@ public class ISODateTimeFormat {
         boolean extended,
         boolean strictISO) {
         
-        boolean reducedPrec = false;
         if (fields.remove(DateTimeFieldType.year())) {
             bld.append(Constants.ye);
             if (fields.remove(DateTimeFieldType.monthOfYear())) {
@@ -228,26 +227,26 @@ public class ISODateTimeFormat {
                     bld.appendMonthOfYear(2);
                     appendSeparator(bld, extended);
                     bld.appendDayOfMonth(2);
-                } else {
-                    // YYYY-MM/YYYY-MM
-                    bld.appendLiteral('-');
-                    bld.appendMonthOfYear(2);
-                    reducedPrec = true;
+                    return false;
                 }
-            } else {
-                if (fields.remove(DateTimeFieldType.dayOfMonth())) {
-                    // YYYY--DD/YYYY--DD (non-iso)
-                    checkNotStrictISO(fields, strictISO);
-                    bld.appendLiteral('-');
-                    bld.appendLiteral('-');
-                    bld.appendDayOfMonth(2);
-                } else {
-                    // YYYY/YYYY
-                    reducedPrec = true;
-                }
+                // YYYY-MM/YYYY-MM
+                bld.appendLiteral('-');
+                bld.appendMonthOfYear(2);
+                return true;
             }
-            
-        } else if (fields.remove(DateTimeFieldType.monthOfYear())) {
+            if (fields.remove(DateTimeFieldType.dayOfMonth())) {
+                // YYYY--DD/YYYY--DD (non-iso)
+                checkNotStrictISO(fields, strictISO);
+                bld.appendLiteral('-');
+                bld.appendLiteral('-');
+                bld.appendDayOfMonth(2);
+                return false;
+            }
+            // YYYY/YYYY
+            return true;
+        }
+
+        if (fields.remove(DateTimeFieldType.monthOfYear())) {
             bld.appendLiteral('-');
             bld.appendLiteral('-');
             bld.appendMonthOfYear(2);
@@ -255,18 +254,20 @@ public class ISODateTimeFormat {
                 // --MM-DD/--MMDD
                 appendSeparator(bld, extended);
                 bld.appendDayOfMonth(2);
-            } else {
-                // --MM/--MM
-                reducedPrec = true;
+                return false;
             }
-        } else if (fields.remove(DateTimeFieldType.dayOfMonth())) {
+            // --MM/--MM
+            return true;
+        }
+
+        if (fields.remove(DateTimeFieldType.dayOfMonth())) {
             // ---DD/---DD
             bld.appendLiteral('-');
             bld.appendLiteral('-');
             bld.appendLiteral('-');
             bld.appendDayOfMonth(2);
         }
-        return reducedPrec;
+        return false;
     }
 
     //-----------------------------------------------------------------------
@@ -323,7 +324,6 @@ public class ISODateTimeFormat {
         boolean extended,
         boolean strictISO) {
         
-        boolean reducedPrec = false;
         if (fields.remove(DateTimeFieldType.weekyear())) {
             bld.append(Constants.we);
             if (fields.remove(DateTimeFieldType.weekOfWeekyear())) {
@@ -334,25 +334,25 @@ public class ISODateTimeFormat {
                     // YYYY-WWW-D/YYYYWWWD
                     appendSeparator(bld, extended);
                     bld.appendDayOfWeek(1);
-                } else {
-                    // YYYY-WWW/YYYY-WWW
-                    reducedPrec = true;
+                    return false;
                 }
-            } else {
-                if (fields.remove(DateTimeFieldType.dayOfWeek())) {
-                    // YYYY-W-D/YYYYW-D (non-iso)
-                    checkNotStrictISO(fields, strictISO);
-                    appendSeparator(bld, extended);
-                    bld.appendLiteral('W');
-                    bld.appendLiteral('-');
-                    bld.appendDayOfWeek(1);
-                } else {
-                    // YYYY/YYYY
-                    reducedPrec = true;
-                }
+                // YYYY-WWW/YYYY-WWW
+                return true;
             }
-            
-        } else if (fields.remove(DateTimeFieldType.weekOfWeekyear())) {
+            if (fields.remove(DateTimeFieldType.dayOfWeek())) {
+                // YYYY-W-D/YYYYW-D (non-iso)
+                checkNotStrictISO(fields, strictISO);
+                appendSeparator(bld, extended);
+                bld.appendLiteral('W');
+                bld.appendLiteral('-');
+                bld.appendDayOfWeek(1);
+                return false;
+            }
+            // YYYY/YYYY
+            return true;
+        }
+
+        if (fields.remove(DateTimeFieldType.weekOfWeekyear())) {
             bld.appendLiteral('-');
             bld.appendLiteral('W');
             bld.appendWeekOfWeekyear(2);
@@ -360,18 +360,20 @@ public class ISODateTimeFormat {
                 // -WWW-D/-WWWD
                 appendSeparator(bld, extended);
                 bld.appendDayOfWeek(1);
-            } else {
-                // -WWW/-WWW
-                reducedPrec = true;
+                return false;
             }
-        } else if (fields.remove(DateTimeFieldType.dayOfWeek())) {
+            // -WWW/-WWW
+            return true;
+        }
+
+        if (fields.remove(DateTimeFieldType.dayOfWeek())) {
             // -W-D/-W-D
             bld.appendLiteral('-');
             bld.appendLiteral('W');
             bld.appendLiteral('-');
             bld.appendDayOfWeek(1);
         }
-        return reducedPrec;
+        return false;
     }
 
     //-----------------------------------------------------------------------

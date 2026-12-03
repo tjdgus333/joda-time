@@ -83,7 +83,7 @@ abstract class BasicGJChronology extends BasicChronology {
 
     @Override
     int getMonthOfYear(long millis, int year) {
-        // Perform a binary search to get the month. To make it go even faster,
+        // Determine the month using integer comparisons. To make it go faster,
         // compare using ints instead of longs. The number of milliseconds per
         // year exceeds the limit of a 32-bit int's capacity, so divide by
         // 1024. No precision is lost (except time of day) since the number of
@@ -95,23 +95,15 @@ abstract class BasicGJChronology extends BasicChronology {
 
         // There are 86400000 milliseconds per day, but divided by 1024 is
         // 84375. There are 84375 (128/125)seconds per day.
-
-        return
-            (isLeapYear(year))
-            ? ((i < 182 * 84375)
-               ? ((i < 91 * 84375)
-                  ? ((i < 31 * 84375) ? 1 : (i < 60 * 84375) ? 2 : 3)
-                  : ((i < 121 * 84375) ? 4 : (i < 152 * 84375) ? 5 : 6))
-               : ((i < 274 * 84375)
-                  ? ((i < 213 * 84375) ? 7 : (i < 244 * 84375) ? 8 : 9)
-                  : ((i < 305 * 84375) ? 10 : (i < 335 * 84375) ? 11 : 12)))
-            : ((i < 181 * 84375)
-               ? ((i < 90 * 84375)
-                  ? ((i < 31 * 84375) ? 1 : (i < 59 * 84375) ? 2 : 3)
-                  : ((i < 120 * 84375) ? 4 : (i < 151 * 84375) ? 5 : 6))
-               : ((i < 273 * 84375)
-                  ? ((i < 212 * 84375) ? 7 : (i < 243 * 84375) ? 8 : 9)
-                  : ((i < 304 * 84375) ? 10 : (i < 334 * 84375) ? 11 : 12)));
+        int dayOfYear = i / 84375;
+        int[] monthStartDays = isLeapYear(year)
+                ? new int[] {0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335}
+                : new int[] {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+        int month = 1;
+        while (month < 12 && dayOfYear >= monthStartDays[month]) {
+            month++;
+        }
+        return month;
     }
 
     //-----------------------------------------------------------------------
