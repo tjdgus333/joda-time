@@ -346,11 +346,11 @@ public class DateTimeZoneBuilder {
 
         long millis = Long.MIN_VALUE;
         int saveMillis = 0;
-            
+
         int ruleSetCount = iRuleSets.size();
-        for (int i=0; i<ruleSetCount; i++) {
-            RuleSet rs = iRuleSets.get(i);
-            Transition next = rs.firstTransition(millis);
+        for (int i = 0; i < ruleSetCount; i++) {
+            RuleSet ruleSet = iRuleSets.get(i);
+            Transition next = ruleSet.firstTransition(millis);
             if (next == null) {
                 continue;
             }
@@ -359,9 +359,9 @@ public class DateTimeZoneBuilder {
             saveMillis = next.getSaveMillis();
 
             // Copy it since we're going to destroy it.
-            rs = new RuleSet(rs);
+            ruleSet = new RuleSet(ruleSet);
 
-            while ((next = rs.nextTransition(millis, saveMillis)) != null) {
+            while ((next = ruleSet.nextTransition(millis, saveMillis)) != null) {
                 if (addTransition(transitions, next) && tailZone != null) {
                     // Got the extra transition before DSTZone.
                     break;
@@ -369,18 +369,18 @@ public class DateTimeZoneBuilder {
                 millis = next.getMillis();
                 saveMillis = next.getSaveMillis();
                 if (tailZone == null && i == ruleSetCount - 1) {
-                    tailZone = rs.buildTailZone(id);
+                    tailZone = ruleSet.buildTailZone(id);
                     // If tailZone is not null, don't break out of main loop until
                     // at least one more transition is calculated. This ensures a
                     // correct 'seam' to the DSTZone.
                 }
             }
 
-            millis = rs.getUpperLimit(saveMillis);
+            millis = ruleSet.getUpperLimit(saveMillis);
         }
 
         // Check if a simpler zone implementation can be returned.
-        if (transitions.size() == 0) {
+        if (transitions.isEmpty()) {
             if (tailZone != null) {
                 // This shouldn't happen, but handle just in case.
                 return tailZone;
@@ -388,9 +388,9 @@ public class DateTimeZoneBuilder {
             return buildFixedZone(id, "UTC", 0, 0);
         }
         if (transitions.size() == 1 && tailZone == null) {
-            Transition tr = transitions.get(0);
-            return buildFixedZone(id, tr.getNameKey(),
-                                  tr.getWallOffset(), tr.getStandardOffset());
+            Transition transition = transitions.get(0);
+            return buildFixedZone(id, transition.getNameKey(),
+                    transition.getWallOffset(), transition.getStandardOffset());
         }
 
         PrecalculatedZone zone = PrecalculatedZone.create(id, outputID, transitions, tailZone);
@@ -416,10 +416,9 @@ public class DateTimeZoneBuilder {
 
         // If local time of new transition is same as last local time, just
         // replace last transition with new one.
-        int offsetForLast = 0;
-        if (size >= 2) {
-            offsetForLast = transitions.get(size - 2).getWallOffset();
-        }
+        int offsetForLast = size >= 2
+                ? transitions.get(size - 2).getWallOffset()
+                : 0;
         int offsetForNew = last.getWallOffset();
 
         long lastLocal = last.getMillis() + offsetForLast;
@@ -1059,11 +1058,11 @@ public class DateTimeZoneBuilder {
             if (iInitialNameKey != null) {
                 // Initial zone info explicitly set, so don't search the rules.
                 return new Transition(firstMillis, iInitialNameKey,
-                                      iStandardOffset + iInitialSaveMillis, iStandardOffset);
+                        iStandardOffset + iInitialSaveMillis, iStandardOffset);
             }
 
             // Make a copy before we destroy the rules.
-            ArrayList<Rule> copy = new ArrayList<Rule>(iRules);
+            ArrayList<Rule> rulesCopy = new ArrayList<Rule>(iRules);
 
             // Iterate through all the transitions until firstMillis is
             // reached. Use the name key and savings for whatever rule reaches
@@ -1071,48 +1070,48 @@ public class DateTimeZoneBuilder {
 
             long millis = Long.MIN_VALUE;
             int saveMillis = 0;
-            Transition first = null;
+            Transition firstTransition = null;
 
             Transition next;
             while ((next = nextTransition(millis, saveMillis)) != null) {
                 millis = next.getMillis();
 
                 if (millis == firstMillis) {
-                    first = new Transition(firstMillis, next);
+                    firstTransition = new Transition(firstMillis, next);
                     break;
                 }
 
                 if (millis > firstMillis) {
-                    if (first == null) {
+                    if (firstTransition == null) {
                         // Find first rule without savings. This way a more
                         // accurate nameKey is found even though no rule
                         // extends to the RuleSet's lower limit.
-                        for (Rule rule : copy) {
+                        for (Rule rule : rulesCopy) {
                             if (rule.getSaveMillis() == 0) {
-                                first = new Transition(firstMillis, rule, iStandardOffset);
+                                firstTransition = new Transition(firstMillis, rule, iStandardOffset);
                                 break;
                             }
                         }
                     }
-                    if (first == null) {
+                    if (firstTransition == null) {
                         // Found no rule without savings. Create a transition
                         // with no savings anyhow, and use the best available
                         // name key.
-                        first = new Transition(firstMillis, next.getNameKey(),
-                                               iStandardOffset, iStandardOffset);
+                        firstTransition = new Transition(firstMillis, next.getNameKey(),
+                                iStandardOffset, iStandardOffset);
                     }
                     break;
                 }
-                
+
                 // Set first to the best transition found so far, but next
                 // iteration may find something closer to lower limit.
-                first = new Transition(firstMillis, next);
+                firstTransition = new Transition(firstMillis, next);
 
                 saveMillis = next.getSaveMillis();
             }
 
-            iRules = copy;
-            return first;
+            iRules = rulesCopy;
+            return firstTransition;
         }
 
         /**
@@ -1457,62 +1456,65 @@ public class DateTimeZoneBuilder {
                 throw new IllegalArgumentException();
             }
 
-            long[] trans = new long[size];
+            long[] transitionMillis = new long[size];
             int[] wallOffsets = new int[size];
             int[] standardOffsets = new int[size];
             String[] nameKeys = new String[size];
 
             Transition last = null;
-            for (int i=0; i<size; i++) {
-                Transition tr = transitions.get(i);
+            for (int i = 0; i < size; i++) {
+                Transition transition = transitions.get(i);
 
-                if (!tr.isTransitionFrom(last)) {
+                if (!transition.isTransitionFrom(last)) {
                     throw new IllegalArgumentException(id);
                 }
 
-                trans[i] = tr.getMillis();
-                wallOffsets[i] = tr.getWallOffset();
-                standardOffsets[i] = tr.getStandardOffset();
-                nameKeys[i] = tr.getNameKey();
+                transitionMillis[i] = transition.getMillis();
+                wallOffsets[i] = transition.getWallOffset();
+                standardOffsets[i] = transition.getStandardOffset();
+                nameKeys[i] = transition.getNameKey();
 
-                last = tr;
+                last = transition;
             }
 
             // Some timezones (Australia) have the same name key for
             // summer and winter which messes everything up. Fix it here.
             String[] zoneNameData = new String[5];
             String[][] zoneStrings = new DateFormatSymbols(Locale.ENGLISH).getZoneStrings();
-            for (int j = 0; j < zoneStrings.length; j++) {
-                String[] set = zoneStrings[j];
-                if (set != null && set.length == 5 && id.equals(set[0])) {
-                    zoneNameData = set;
+            for (String[] zoneString : zoneStrings) {
+                if (zoneString != null && zoneString.length == 5 && id.equals(zoneString[0])) {
+                    zoneNameData = zoneString;
                 }
             }
 
-            Chronology chrono = ISOChronology.getInstanceUTC();
+            Chronology chronology = ISOChronology.getInstanceUTC();
 
             for (int i = 0; i < nameKeys.length - 1; i++) {
-                String curNameKey = nameKeys[i];
+                String currentNameKey = nameKeys[i];
                 String nextNameKey = nameKeys[i + 1];
-                long curOffset = wallOffsets[i];
+                long currentOffset = wallOffsets[i];
                 long nextOffset = wallOffsets[i + 1];
-                long curStdOffset = standardOffsets[i];
-                long nextStdOffset = standardOffsets[i + 1];
-                Period p = new Period(trans[i], trans[i + 1], PeriodType.yearMonthDay(), chrono);
-                if (curOffset != nextOffset &&
-                        curStdOffset == nextStdOffset &&
-                        curNameKey.equals(nextNameKey) &&
-                        p.getYears() == 0 && p.getMonths() > 4 && p.getMonths() < 8 &&
-                        curNameKey.equals(zoneNameData[2]) &&
-                        curNameKey.equals(zoneNameData[4])) {
-                    
+                long currentStandardOffset = standardOffsets[i];
+                long nextStandardOffset = standardOffsets[i + 1];
+                Period period = new Period(
+                        transitionMillis[i], transitionMillis[i + 1],
+                        PeriodType.yearMonthDay(), chronology);
+                if (currentOffset != nextOffset
+                        && currentStandardOffset == nextStandardOffset
+                        && currentNameKey.equals(nextNameKey)
+                        && period.getYears() == 0
+                        && period.getMonths() > 4
+                        && period.getMonths() < 8
+                        && currentNameKey.equals(zoneNameData[2])
+                        && currentNameKey.equals(zoneNameData[4])) {
+
                     if (ZoneInfoLogger.verbose()) {
                         System.out.println("Fixing duplicate name key - " + nextNameKey);
-                        System.out.println("     - " + new DateTime(trans[i], chrono) +
-                                           " - " + new DateTime(trans[i + 1], chrono));
+                        System.out.println("     - " + new DateTime(transitionMillis[i], chronology)
+                                + " - " + new DateTime(transitionMillis[i + 1], chronology));
                     }
-                    if (curOffset > nextOffset) {
-                        nameKeys[i] = (curNameKey + "-Summer").intern();
+                    if (currentOffset > nextOffset) {
+                        nameKeys[i] = (currentNameKey + "-Summer").intern();
                     } else {
                         nameKeys[i + 1] = (nextNameKey + "-Summer").intern();
                         i++;
@@ -1520,31 +1522,31 @@ public class DateTimeZoneBuilder {
                 }
             }
 
-            if (tailZone != null) {
-                if (tailZone.iStartRecurrence.getNameKey()
+            if (tailZone != null
+                    && tailZone.iStartRecurrence.getNameKey()
                     .equals(tailZone.iEndRecurrence.getNameKey())) {
-                    if (ZoneInfoLogger.verbose()) {
-                        System.out.println("Fixing duplicate recurrent name key - " +
-                                           tailZone.iStartRecurrence.getNameKey());
-                    }
-                    if (tailZone.iStartRecurrence.getSaveMillis() > 0) {
-                        tailZone = new DSTZone(
+                if (ZoneInfoLogger.verbose()) {
+                    System.out.println("Fixing duplicate recurrent name key - "
+                            + tailZone.iStartRecurrence.getNameKey());
+                }
+                if (tailZone.iStartRecurrence.getSaveMillis() > 0) {
+                    tailZone = new DSTZone(
                             tailZone.getID(),
                             tailZone.iStandardOffset,
                             tailZone.iStartRecurrence.renameAppend("-Summer"),
                             tailZone.iEndRecurrence);
-                    } else {
-                        tailZone = new DSTZone(
+                } else {
+                    tailZone = new DSTZone(
                             tailZone.getID(),
                             tailZone.iStandardOffset,
                             tailZone.iStartRecurrence,
                             tailZone.iEndRecurrence.renameAppend("-Summer"));
-                    }
                 }
             }
-            
-            return new PrecalculatedZone
-                ((outputID ? id : ""), trans, wallOffsets, standardOffsets, nameKeys, tailZone);
+
+            return new PrecalculatedZone(
+                    outputID ? id : "", transitionMillis, wallOffsets,
+                    standardOffsets, nameKeys, tailZone);
         }
 
         // All array fields have the same length.
@@ -1713,11 +1715,11 @@ public class DateTimeZoneBuilder {
         }
 
         public void writeTo(DataOutput out) throws IOException {
-            int size = iTransitions.length;
+            int transitionCount = iTransitions.length;
 
             // Create unique string pool.
             Set<String> poolSet = new HashSet<String>();
-            for (int i=0; i<size; i++) {
+            for (int i = 0; i < transitionCount; i++) {
                 poolSet.add(iNameKeys[i]);
             }
 
@@ -1726,32 +1728,32 @@ public class DateTimeZoneBuilder {
                 throw new UnsupportedOperationException("String pool is too large");
             }
             String[] pool = new String[poolSize];
-            Iterator<String> it = poolSet.iterator();
-            for (int i=0; it.hasNext(); i++) {
-                pool[i] = it.next();
+            Iterator<String> iterator = poolSet.iterator();
+            for (int i = 0; iterator.hasNext(); i++) {
+                pool[i] = iterator.next();
             }
 
             // Write out the pool.
             out.writeShort(poolSize);
-            for (int i=0; i<poolSize; i++) {
-                out.writeUTF(pool[i]);
+            for (String pooledName : pool) {
+                out.writeUTF(pooledName);
             }
 
-            out.writeInt(size);
+            out.writeInt(transitionCount);
 
-            for (int i=0; i<size; i++) {
+            for (int i = 0; i < transitionCount; i++) {
                 writeMillis(out, iTransitions[i]);
                 writeMillis(out, iWallOffsets[i]);
                 writeMillis(out, iStandardOffsets[i]);
-                
+
                 // Find pool index and write it out.
                 String nameKey = iNameKeys[i];
-                for (int j=0; j<poolSize; j++) {
-                    if (pool[j].equals(nameKey)) {
+                for (int poolIndex = 0; poolIndex < poolSize; poolIndex++) {
+                    if (pool[poolIndex].equals(nameKey)) {
                         if (poolSize < 256) {
-                            out.writeByte(j);
+                            out.writeByte(poolIndex);
                         } else {
-                            out.writeShort(j);
+                            out.writeShort(poolIndex);
                         }
                         break;
                     }

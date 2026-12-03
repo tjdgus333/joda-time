@@ -66,35 +66,35 @@ public class FormatUtils {
      * @throws IOException if an IO error occurs
      * @since 2.4
      */
-    public static void appendPaddedInteger(Appendable appenadble, int value, int size) throws IOException {
+    public static void appendPaddedInteger(Appendable appendable, int value, int size) throws IOException {
         if (value < 0) {
-            appenadble.append('-');
+            appendable.append('-');
             if (value != Integer.MIN_VALUE) {
                 value = -value;
             } else {
                 for (; size > 10; size--) {
-                    appenadble.append('0');
+                    appendable.append('0');
                 }
-                appenadble.append("" + -(long)Integer.MIN_VALUE);
+                appendable.append(Long.toString(-(long) Integer.MIN_VALUE));
                 return;
             }
         }
         if (value < 10) {
             for (; size > 1; size--) {
-                appenadble.append('0');
+                appendable.append('0');
             }
-            appenadble.append((char)(value + '0'));
+            appendable.append((char) (value + '0'));
         } else if (value < 100) {
             for (; size > 2; size--) {
-                appenadble.append('0');
+                appendable.append('0');
             }
             // Calculate value div/mod by 10 without using two expensive
             // division operations. (2 ^ 27) / 10 = 13421772. Add one to
             // value to correct rounding error.
-            int d = ((value + 1) * 13421772) >> 27;
-            appenadble.append((char) (d + '0'));
-            // Append remainder by calculating (value - d * 10).
-            appenadble.append((char) (value - (d << 3) - (d << 1) + '0'));
+            int tens = ((value + 1) * 13421772) >> 27;
+            appendable.append((char) (tens + '0'));
+            // Append remainder by calculating (value - tens * 10).
+            appendable.append((char) (value - (tens << 3) - (tens << 1) + '0'));
         } else {
             int digits;
             if (value < 1000) {
@@ -102,12 +102,12 @@ public class FormatUtils {
             } else if (value < 10000) {
                 digits = 4;
             } else {
-                digits = (int)(Math.log(value) / LOG_10) + 1;
+                digits = (int) (Math.log(value) / LOG_10) + 1;
             }
             for (; size > digits; size--) {
-                appenadble.append('0');
+                appendable.append('0');
             }
-            appenadble.append(Integer.toString(value));
+            appendable.append(Integer.toString(value));
         }
     }
 
@@ -188,7 +188,7 @@ public class FormatUtils {
                 for (; size > 10; size--) {
                     out.write('0');
                 }
-                out.write("" + -(long)Integer.MIN_VALUE);
+                out.write(Long.toString(-(long) Integer.MIN_VALUE));
                 return;
             }
         }
@@ -204,10 +204,10 @@ public class FormatUtils {
             // Calculate value div/mod by 10 without using two expensive
             // division operations. (2 ^ 27) / 10 = 13421772. Add one to
             // value to correct rounding error.
-            int d = ((value + 1) * 13421772) >> 27;
-            out.write(d + '0');
-            // Append remainder by calculating (value - d * 10).
-            out.write(value - (d << 3) - (d << 1) + '0');
+            int tens = ((value + 1) * 13421772) >> 27;
+            out.write(tens + '0');
+            // Append remainder by calculating (value - tens * 10).
+            out.write(value - (tens << 3) - (tens << 1) + '0');
         } else {
             int digits;
             if (value < 1000) {
@@ -215,7 +215,7 @@ public class FormatUtils {
             } else if (value < 10000) {
                 digits = 4;
             } else {
-                digits = (int)(Math.log(value) / LOG_10) + 1;
+                digits = (int) (Math.log(value) / LOG_10) + 1;
             }
             for (; size > digits; size--) {
                 out.write('0');

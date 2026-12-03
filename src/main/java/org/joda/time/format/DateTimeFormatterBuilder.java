@@ -1315,14 +1315,15 @@ public class DateTimeFormatterBuilder {
             boolean positive = false;
             int length = 0;
             while (length < limit) {
-                char c = text.charAt(position + length);
-                if (length == 0 && (c == '-' || c == '+') && iSigned) {
-                    negative = c == '-';
-                    positive = c == '+';
+                char character = text.charAt(position + length);
+                if (length == 0 && (character == '-' || character == '+') && iSigned) {
+                    negative = character == '-';
+                    positive = character == '+';
 
                     // Next character must be a digit.
-                    if (length + 1 >= limit || 
-                        (c = text.charAt(position + length + 1)) < '0' || c > '9') {
+                    if (length + 1 >= limit
+                            || (character = text.charAt(position + length + 1)) < '0'
+                            || character > '9') {
                         break;
                     }
                     length++;
@@ -1331,7 +1332,7 @@ public class DateTimeFormatterBuilder {
                     limit = Math.min(limit + 1, text.length() - position);
                     continue;
                 }
-                if (c < '0' || c > '9') {
+                if (character < '0' || character > '9') {
                     break;
                 }
                 length++;
@@ -1342,28 +1343,25 @@ public class DateTimeFormatterBuilder {
             }
 
             int value;
+            int endPosition = position + length;
             if (length >= 9) {
                 // Since value may exceed integer limits, use stock parser
                 // which checks for this.
-                if (positive) {
-                    value = Integer.parseInt(text.subSequence(position + 1, position += length).toString());
-                } else {
-                    value = Integer.parseInt(text.subSequence(position, position += length).toString());
-                }
+                int valueStart = positive ? position + 1 : position;
+                value = Integer.parseInt(text.subSequence(valueStart, endPosition).toString());
 //                value = Integer.parseInt(text.subSequence(position, position += length).toString());
             } else {
-                int i = position;
+                int digitPosition = position;
                 if (negative || positive) {
-                    i++;
+                    digitPosition++;
                 }
                 try {
-                    value = text.charAt(i++) - '0';
+                    value = text.charAt(digitPosition++) - '0';
                 } catch (StringIndexOutOfBoundsException e) {
                     return ~position;
                 }
-                position += length;
-                while (i < position) {
-                    value = ((value << 3) + (value << 1)) + text.charAt(i++) - '0';
+                while (digitPosition < endPosition) {
+                    value = ((value << 3) + (value << 1)) + text.charAt(digitPosition++) - '0';
                 }
                 if (negative) {
                     value = -value;
@@ -1371,7 +1369,7 @@ public class DateTimeFormatterBuilder {
             }
 
             bucket.saveField(iFieldType, value);
-            return position;
+            return endPosition;
         }
     }
 
@@ -1515,14 +1513,14 @@ public class DateTimeFormatterBuilder {
                     return ~position;
                 }
             } else {
-                boolean hasSignChar = false;
+                boolean hasSignCharacter = false;
                 boolean negative = false;
                 int length = 0;
                 while (length < limit) {
-                    char c = text.charAt(position + length);
-                    if (length == 0 && (c == '-' || c == '+')) {
-                        hasSignChar = true;
-                        negative = c == '-';
+                    char character = text.charAt(position + length);
+                    if (length == 0 && (character == '-' || character == '+')) {
+                        hasSignCharacter = true;
+                        negative = character == '-';
                         if (negative) {
                             length++;
                         } else {
@@ -1532,74 +1530,69 @@ public class DateTimeFormatterBuilder {
                         }
                         continue;
                     }
-                    if (c < '0' || c > '9') {
+                    if (character < '0' || character > '9') {
                         break;
                     }
                     length++;
                 }
-                
+
                 if (length == 0) {
                     return ~position;
                 }
 
-                if (hasSignChar || length != 2) {
+                if (hasSignCharacter || length != 2) {
                     int value;
+                    int endPosition = position + length;
                     if (length >= 9) {
                         // Since value may exceed integer limits, use stock
                         // parser which checks for this.
-                        value = Integer.parseInt(text.subSequence(position, position += length).toString());
+                        value = Integer.parseInt(text.subSequence(position, endPosition).toString());
                     } else {
-                        int i = position;
+                        int digitPosition = position;
                         if (negative) {
-                            i++;
+                            digitPosition++;
                         }
                         try {
-                            value = text.charAt(i++) - '0';
+                            value = text.charAt(digitPosition++) - '0';
                         } catch (StringIndexOutOfBoundsException e) {
                             return ~position;
                         }
-                        position += length;
-                        while (i < position) {
-                            value = ((value << 3) + (value << 1)) + text.charAt(i++) - '0';
+                        while (digitPosition < endPosition) {
+                            value = ((value << 3) + (value << 1))
+                                    + text.charAt(digitPosition++) - '0';
                         }
                         if (negative) {
                             value = -value;
                         }
                     }
-                    
+
                     bucket.saveField(iType, value);
-                    return position;
+                    return endPosition;
                 }
             }
 
-            int year;
-            char c = text.charAt(position);
-            if (c < '0' || c > '9') {
+            char character = text.charAt(position);
+            if (character < '0' || character > '9') {
                 return ~position;
             }
-            year = c - '0';
-            c = text.charAt(position + 1);
-            if (c < '0' || c > '9') {
+            int year = character - '0';
+            character = text.charAt(position + 1);
+            if (character < '0' || character > '9') {
                 return ~position;
             }
-            year = ((year << 3) + (year << 1)) + c - '0';
+            year = ((year << 3) + (year << 1)) + character - '0';
 
             int pivot = iPivot;
             // If the bucket pivot year is non-null, use that when parsing
-            if (bucket.getPivotYear() != null) {
-                pivot = bucket.getPivotYear().intValue();
+            Integer bucketPivotYear = bucket.getPivotYear();
+            if (bucketPivotYear != null) {
+                pivot = bucketPivotYear.intValue();
             }
 
             int low = pivot - 50;
+            int threshold = low >= 0 ? low % 100 : 99 + ((low + 1) % 100);
 
-            int t;
-            if (low >= 0) {
-                t = low % 100;
-            } else {
-                t = 99 + ((low + 1) % 100);
-            }
-
-            year += low + ((year < t) ? 100 : 0) - t;
+            year += low + (year < threshold ? 100 : 0) - threshold;
 
             bucket.saveField(iType, year);
             return position + 2;
@@ -1816,63 +1809,61 @@ public class DateTimeFormatterBuilder {
         }
 
         protected void printTo(Appendable appendable, long instant, Chronology chrono)
-            throws IOException
-        {
+                throws IOException {
             DateTimeField field = iFieldType.getField(chrono);
-            int minDigits = iMinDigits;
+            int minimumDigits = iMinDigits;
 
             long fraction;
             try {
                 fraction = field.remainder(instant);
             } catch (RuntimeException e) {
-                appendUnknownString(appendable, minDigits);
+                appendUnknownString(appendable, minimumDigits);
                 return;
             }
 
             if (fraction == 0) {
-                while (--minDigits >= 0) {
+                while (--minimumDigits >= 0) {
                     appendable.append('0');
                 }
                 return;
             }
 
-            String str;
             long[] fractionData = getFractionData(fraction, field);
             long scaled = fractionData[0];
-            int maxDigits = (int) fractionData[1];
-            
+            int maximumDigits = (int) fractionData[1];
+            String fractionText;
             if ((scaled & 0x7fffffff) == scaled) {
-                str = Integer.toString((int) scaled);
+                fractionText = Integer.toString((int) scaled);
             } else {
-                str = Long.toString(scaled);
+                fractionText = Long.toString(scaled);
             }
 
-            int length = str.length();
-            int digits = maxDigits;
+            int length = fractionText.length();
+            int digits = maximumDigits;
             while (length < digits) {
                 appendable.append('0');
-                minDigits--;
+                minimumDigits--;
                 digits--;
             }
 
-            if (minDigits < digits) {
+            if (minimumDigits < digits) {
                 // Chop off as many trailing zero digits as necessary.
-                while (minDigits < digits) {
-                    if (length <= 1 || str.charAt(length - 1) != '0') {
+                while (minimumDigits < digits) {
+                    if (length <= 1 || fractionText.charAt(length - 1) != '0') {
                         break;
                     }
                     digits--;
                     length--;
                 }
-                if (length < str.length()) {
-                    for (int i=0; i<length; i++) {
-                        appendable.append(str.charAt(i));
+                if (length < fractionText.length()) {
+                    for (int i = 0; i < length; i++) {
+                        appendable.append(fractionText.charAt(i));
                     }
                     return;
                 }
             }
 
-            appendable.append(str);
+            appendable.append(fractionText);
         }
         
         private long[] getFractionData(long fraction, DateTimeField field) {
@@ -1996,37 +1987,37 @@ public class DateTimeFormatterBuilder {
         }
 
         public void printTo(
-                Appendable buf, long instant, Chronology chrono,
+                Appendable appendable, long instant, Chronology chrono,
                 int displayOffset, DateTimeZone displayZone, Locale locale) throws IOException {
             if (displayZone == null) {
                 return;  // no zone
             }
             if (displayOffset == 0 && iZeroOffsetPrintText != null) {
-                buf.append(iZeroOffsetPrintText);
+                appendable.append(iZeroOffsetPrintText);
                 return;
             }
             if (displayOffset >= 0) {
-                buf.append('+');
+                appendable.append('+');
             } else {
-                buf.append('-');
+                appendable.append('-');
                 displayOffset = -displayOffset;
             }
 
             int hours = displayOffset / DateTimeConstants.MILLIS_PER_HOUR;
-            FormatUtils.appendPaddedInteger(buf, hours, 2);
+            FormatUtils.appendPaddedInteger(appendable, hours, 2);
             if (iMaxFields == 1) {
                 return;
             }
-            displayOffset -= hours * (int)DateTimeConstants.MILLIS_PER_HOUR;
+            displayOffset -= hours * (int) DateTimeConstants.MILLIS_PER_HOUR;
             if (displayOffset == 0 && iMinFields <= 1) {
                 return;
             }
 
             int minutes = displayOffset / DateTimeConstants.MILLIS_PER_MINUTE;
             if (iShowSeparators) {
-                buf.append(':');
+                appendable.append(':');
             }
-            FormatUtils.appendPaddedInteger(buf, minutes, 2);
+            FormatUtils.appendPaddedInteger(appendable, minutes, 2);
             if (iMaxFields == 2) {
                 return;
             }
@@ -2037,9 +2028,9 @@ public class DateTimeFormatterBuilder {
 
             int seconds = displayOffset / DateTimeConstants.MILLIS_PER_SECOND;
             if (iShowSeparators) {
-                buf.append(':');
+                appendable.append(':');
             }
-            FormatUtils.appendPaddedInteger(buf, seconds, 2);
+            FormatUtils.appendPaddedInteger(appendable, seconds, 2);
             if (iMaxFields == 3) {
                 return;
             }
@@ -2049,9 +2040,9 @@ public class DateTimeFormatterBuilder {
             }
 
             if (iShowSeparators) {
-                buf.append('.');
+                appendable.append('.');
             }
-            FormatUtils.appendPaddedInteger(buf, displayOffset, 3);
+            FormatUtils.appendPaddedInteger(appendable, displayOffset, 3);
         }
 
         public void printTo(Appendable appendable, ReadablePartial partial, Locale locale) throws IOException {
@@ -2070,8 +2061,8 @@ public class DateTimeFormatterBuilder {
                 if (iZeroOffsetParseText.length() == 0) {
                     // Peek ahead, looking for sign character.
                     if (limit > 0) {
-                        char c = text.charAt(position);
-                        if (c == '-' || c == '+') {
+                        char firstCharacter = text.charAt(position);
+                        if (firstCharacter == '-' || firstCharacter == '+') {
                             break zeroOffset;
                         }
                     }
@@ -2091,10 +2082,10 @@ public class DateTimeFormatterBuilder {
             }
 
             boolean negative;
-            char c = text.charAt(position);
-            if (c == '-') {
+            char character = text.charAt(position);
+            if (character == '-') {
                 negative = true;
-            } else if (c == '+') {
+            } else if (character == '+') {
                 negative = false;
             } else {
                 return ~position;
@@ -2120,13 +2111,11 @@ public class DateTimeFormatterBuilder {
                 return ~position;
             }
 
-            int offset;
-
             int hours = FormatUtils.parseTwoDigits(text, position);
             if (hours > 23) {
                 return ~position;
             }
-            offset = hours * DateTimeConstants.MILLIS_PER_HOUR;
+            int offset = hours * DateTimeConstants.MILLIS_PER_HOUR;
             limit -= 2;
             position += 2;
 
@@ -2139,12 +2128,12 @@ public class DateTimeFormatterBuilder {
                 }
 
                 boolean expectSeparators;
-                c = text.charAt(position);
-                if (c == ':') {
+                character = text.charAt(position);
+                if (character == ':') {
                     expectSeparators = true;
                     limit--;
                     position++;
-                } else if (c >= '0' && c <= '9') {
+                } else if (character >= '0' && character <= '9') {
                     expectSeparators = false;
                 } else {
                     break parse;
@@ -2155,7 +2144,8 @@ public class DateTimeFormatterBuilder {
                 int count = digitCount(text, position, 2);
                 if (count == 0 && !expectSeparators) {
                     break parse;
-                } else if (count < 2) {
+                }
+                if (count < 2) {
                     // Need two digits for minute.
                     return ~position;
                 }
@@ -2185,7 +2175,8 @@ public class DateTimeFormatterBuilder {
                 count = digitCount(text, position, 2);
                 if (count == 0 && !expectSeparators) {
                     break parse;
-                } else if (count < 2) {
+                }
+                if (count < 2) {
                     // Need two digits for second.
                     return ~position;
                 }
@@ -2205,17 +2196,19 @@ public class DateTimeFormatterBuilder {
                 }
 
                 if (expectSeparators) {
-                    if (text.charAt(position) != '.' && text.charAt(position) != ',') {
+                    character = text.charAt(position);
+                    if (character != '.' && character != ',') {
                         break parse;
                     }
                     limit--;
                     position++;
                 }
-                
+
                 count = digitCount(text, position, 3);
                 if (count == 0 && !expectSeparators) {
                     break parse;
-                } else if (count < 1) {
+                }
+                if (count < 1) {
                     // Need at least one digit for fraction of second.
                     return ~position;
                 }
@@ -2377,42 +2370,40 @@ public class DateTimeFormatterBuilder {
 
         public int parseInto(DateTimeParserBucket bucket, CharSequence text, int position) {
             // select the base set of identifiers that do not have a slash
-            List<String> suffixSet = BASE_GROUPED_IDS;
+            List<String> suffixes = BASE_GROUPED_IDS;
             // hunt for a slash only as far as the max prefix length
-            int textLen = text.length();
-            int matchLen = Math.min(textLen, position + MAX_PREFIX_LENGTH);
-            int pos = position;
+            int textLength = text.length();
+            int matchLimit = Math.min(textLength, position + MAX_PREFIX_LENGTH);
+            int suffixPosition = position;
             String prefix = "";
-            for (int i = pos; i < matchLen; i++) {
+            for (int i = suffixPosition; i < matchLimit; i++) {
                 if (text.charAt(i) == '/') {
                     // when a slash is found, determine the prefix, such as "Europe/A" and lookup to get suffixes
-                    prefix = text.subSequence(pos, i + 1).toString();
-                    pos += prefix.length();
+                    prefix = text.subSequence(suffixPosition, i + 1).toString();
+                    suffixPosition += prefix.length();
                     String prefixLookup = prefix;
-                    if (i < textLen - 1) {
+                    if (i < textLength - 1) {
                         prefixLookup += text.charAt(i + 1);
                     }
-                    suffixSet = GROUPED_IDS.get(prefixLookup);
-                    if (suffixSet == null) {
+                    suffixes = GROUPED_IDS.get(prefixLookup);
+                    if (suffixes == null) {
                         return ~position;
                     }
                     break;
                 }
             }
             // search all suffixes, hopefully a relatively small number due to prefix search
-            String best = null;
-            for (int i = 0; i < suffixSet.size(); i++) {
-                String suffix = suffixSet.get(i);
-                if (csStartsWith(text, pos, suffix)) {
-                    if (best == null || suffix.length() > best.length()) {
-                        best = suffix;
-                    }
+            String bestMatch = null;
+            for (String suffix : suffixes) {
+                if (csStartsWith(text, suffixPosition, suffix)
+                        && (bestMatch == null || suffix.length() > bestMatch.length())) {
+                    bestMatch = suffix;
                 }
             }
             // if found then store, else fail
-            if (best != null) {
-                bucket.setZone(DateTimeZone.forID(prefix + best));
-                return pos + best.length();
+            if (bestMatch != null) {
+                bucket.setZone(DateTimeZone.forID(prefix + bestMatch));
+                return suffixPosition + bestMatch.length();
             }
             return ~position;
         }
@@ -2594,59 +2585,58 @@ public class DateTimeFormatterBuilder {
 
         public int parseInto(DateTimeParserBucket bucket, CharSequence text, int position) {
             InternalParser[] parsers = iParsers;
-            int length = parsers.length;
+            int parserCount = parsers.length;
 
             final Object originalState = bucket.saveState();
-            boolean isOptional = false;
+            boolean optional = false;
 
-            int bestValidPos = position;
+            int bestValidPosition = position;
             Object bestValidState = null;
 
-            int bestInvalidPos = position;
+            int bestInvalidPosition = position;
 
-            for (int i=0; i<length; i++) {
+            for (int i = 0; i < parserCount; i++) {
                 InternalParser parser = parsers[i];
                 if (parser == null) {
                     // The empty parser wins only if nothing is better.
-                    if (bestValidPos <= position) {
+                    if (bestValidPosition <= position) {
                         return position;
                     }
-                    isOptional = true;
+                    optional = true;
                     break;
                 }
-                int parsePos = parser.parseInto(bucket, text, position);
-                if (parsePos >= position) {
-                    if (parsePos > bestValidPos) {
-                        if (parsePos >= text.length() ||
-                            (i + 1) >= length || parsers[i + 1] == null) {
-
+                int parsePosition = parser.parseInto(bucket, text, position);
+                if (parsePosition >= position) {
+                    if (parsePosition > bestValidPosition) {
+                        boolean parsedAllText = parsePosition >= text.length();
+                        boolean noMoreParsers = i + 1 >= parserCount || parsers[i + 1] == null;
+                        if (parsedAllText || noMoreParsers) {
                             // Completely parsed text or no more parsers to
                             // check. Skip the rest.
-                            return parsePos;
+                            return parsePosition;
                         }
-                        bestValidPos = parsePos;
+                        bestValidPosition = parsePosition;
                         bestValidState = bucket.saveState();
                     }
                 } else {
-                    if (parsePos < 0) {
-                        parsePos = ~parsePos;
-                        if (parsePos > bestInvalidPos) {
-                            bestInvalidPos = parsePos;
-                        }
+                    int invalidPosition = ~parsePosition;
+                    if (invalidPosition > bestInvalidPosition) {
+                        bestInvalidPosition = invalidPosition;
                     }
                 }
                 bucket.restoreState(originalState);
             }
 
-            if (bestValidPos > position || (bestValidPos == position && isOptional)) {  // LGTM ignore
+            if (bestValidPosition > position
+                    || (bestValidPosition == position && optional)) {  // LGTM ignore
                 // Restore the state to the best valid parse.
                 if (bestValidState != null) {
                     bucket.restoreState(bestValidState);
                 }
-                return bestValidPos;
+                return bestValidPosition;
             }
 
-            return ~bestInvalidPos;
+            return ~bestInvalidPosition;
         }
     }
 

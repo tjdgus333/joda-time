@@ -218,56 +218,56 @@ public final class Partial
             DateTimeFieldType loopType = types[i];
             DurationField loopUnitField = loopType.getDurationType().getField(iChronology);
             if (i > 0) {
-                if (loopUnitField.isSupported() == false) {
+                DateTimeFieldType lastType = types[i - 1];
+                if (!loopUnitField.isSupported()) {
                     if (lastUnitField.isSupported()) {
                         throw new IllegalArgumentException("Types array must be in order largest-smallest: " +
-                                        types[i - 1].getName() + " < " + loopType.getName());
-                    } else {
-                        throw new IllegalArgumentException("Types array must not contain duplicate unsupported: " +
-                                        types[i - 1].getName() + " and " + loopType.getName());
+                                lastType.getName() + " < " + loopType.getName());
                     }
+                    throw new IllegalArgumentException("Types array must not contain duplicate unsupported: " +
+                            lastType.getName() + " and " + loopType.getName());
                 }
                 int compare = lastUnitField.compareTo(loopUnitField);
                 if (compare < 0) {
                     throw new IllegalArgumentException("Types array must be in order largest-smallest: " +
-                            types[i - 1].getName() + " < " + loopType.getName());
+                            lastType.getName() + " < " + loopType.getName());
                 } else if (compare == 0) {
                     if (lastUnitField.equals(loopUnitField)) {
-                        DurationFieldType lastRangeType = types[i - 1].getRangeDurationType();
+                        DurationFieldType lastRangeType = lastType.getRangeDurationType();
                         DurationFieldType loopRangeType = loopType.getRangeDurationType();
                         if (lastRangeType == null) {
                             if (loopRangeType == null) {
                                 throw new IllegalArgumentException("Types array must not contain duplicate: " +
-                                                types[i - 1].getName() + " and " + loopType.getName());
+                                        lastType.getName() + " and " + loopType.getName());
                             }
                         } else {
                             if (loopRangeType == null) {
                                 throw new IllegalArgumentException("Types array must be in order largest-smallest: " +
-                                        types[i - 1].getName() + " < " + loopType.getName());
+                                        lastType.getName() + " < " + loopType.getName());
                             }
                             DurationField lastRangeField = lastRangeType.getField(iChronology);
                             DurationField loopRangeField = loopRangeType.getField(iChronology);
-                            if (lastRangeField.compareTo(loopRangeField) < 0) {
+                            int rangeCompare = lastRangeField.compareTo(loopRangeField);
+                            if (rangeCompare < 0) {
                                 throw new IllegalArgumentException("Types array must be in order largest-smallest: " +
-                                        types[i - 1].getName() + " < " + loopType.getName());
+                                        lastType.getName() + " < " + loopType.getName());
                             }
-                            if (lastRangeField.compareTo(loopRangeField) == 0) {
+                            if (rangeCompare == 0) {
                                 throw new IllegalArgumentException("Types array must not contain duplicate: " +
-                                                types[i - 1].getName() + " and " + loopType.getName());
+                                        lastType.getName() + " and " + loopType.getName());
                             }
                         }
-                    } else {
-                        if (lastUnitField.isSupported() && lastUnitField.getType() != DurationFieldType.YEARS_TYPE) {
-                            throw new IllegalArgumentException("Types array must be in order largest-smallest," +
-                                            " for year-based fields, years is defined as being largest: " +
-                                            types[i - 1].getName() + " < " + loopType.getName());
-                        }
+                    } else if (lastUnitField.isSupported()
+                            && lastUnitField.getType() != DurationFieldType.YEARS_TYPE) {
+                        throw new IllegalArgumentException("Types array must be in order largest-smallest," +
+                                " for year-based fields, years is defined as being largest: " +
+                                lastType.getName() + " < " + loopType.getName());
                     }
                 }
             }
             lastUnitField = loopUnitField;
         }
-        
+
         iTypes = (DateTimeFieldType[]) types.clone();
         chronology.validate(this, values);
         iValues = (int[]) values.clone();
@@ -462,27 +462,30 @@ public final class Partial
         if (index == -1) {
             DateTimeFieldType[] newTypes = new DateTimeFieldType[iTypes.length + 1];
             int[] newValues = new int[newTypes.length];
-            
+
             // find correct insertion point to keep largest-smallest order
-            int i = 0;
+            int insertionIndex = 0;
             DurationField unitField = fieldType.getDurationType().getField(iChronology);
             if (unitField.isSupported()) {
-                for (; i < iTypes.length; i++) {
-                    DateTimeFieldType loopType = iTypes[i];
+                for (; insertionIndex < iTypes.length; insertionIndex++) {
+                    DateTimeFieldType loopType = iTypes[insertionIndex];
                     DurationField loopUnitField = loopType.getDurationType().getField(iChronology);
                     if (loopUnitField.isSupported()) {
                         int compare = unitField.compareTo(loopUnitField);
                         if (compare > 0) {
                             break;
-                        } else if (compare == 0) {
-                            if (fieldType.getRangeDurationType() == null) {
+                        }
+                        if (compare == 0) {
+                            DurationFieldType rangeType = fieldType.getRangeDurationType();
+                            if (rangeType == null) {
                                 break;
                             }
-                            if (loopType.getRangeDurationType() == null) {
+                            DurationFieldType loopRangeType = loopType.getRangeDurationType();
+                            if (loopRangeType == null) {
                                 continue;
                             }
-                            DurationField rangeField = fieldType.getRangeDurationType().getField(iChronology);
-                            DurationField loopRangeField = loopType.getRangeDurationType().getField(iChronology);
+                            DurationField rangeField = rangeType.getField(iChronology);
+                            DurationField loopRangeField = loopRangeType.getField(iChronology);
                             if (rangeField.compareTo(loopRangeField) > 0) {
                                 break;
                             }
@@ -490,12 +493,13 @@ public final class Partial
                     }
                 }
             }
-            System.arraycopy(iTypes, 0, newTypes, 0, i);
-            System.arraycopy(iValues, 0, newValues, 0, i);
-            newTypes[i] = fieldType;
-            newValues[i] = value;
-            System.arraycopy(iTypes, i, newTypes, i + 1, newTypes.length - i - 1);
-            System.arraycopy(iValues, i, newValues, i + 1, newValues.length - i - 1);
+            System.arraycopy(iTypes, 0, newTypes, 0, insertionIndex);
+            System.arraycopy(iValues, 0, newValues, 0, insertionIndex);
+            newTypes[insertionIndex] = fieldType;
+            newValues[insertionIndex] = value;
+            int remainingFields = newTypes.length - insertionIndex - 1;
+            System.arraycopy(iTypes, insertionIndex, newTypes, insertionIndex + 1, remainingFields);
+            System.arraycopy(iValues, insertionIndex, newValues, insertionIndex + 1, remainingFields);
             // use public constructor to ensure full validation
             // this isn't overly efficient, but is safe
             Partial newPartial = new Partial(newTypes, newValues, iChronology);

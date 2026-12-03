@@ -50,11 +50,11 @@ class ConverterSet {
         int length = entries.length;
         int index = type == null ? 0 : type.hashCode() & (length - 1);
 
-        Entry e;
+        Entry entry;
         // This loop depends on there being at least one null slot.
-        while ((e = entries[index]) != null) {
-            if (e.iType == type) {
-                return e.iConverter;
+        while ((entry = entries[index]) != null) {
+            if (entry.iType == type) {
+                return entry.iConverter;
             }
             if (++index >= length) {
                 index = 0;
@@ -64,7 +64,7 @@ class ConverterSet {
         // Not found in the hashtable, so do actual work.
 
         Converter converter = selectSlow(this, type);
-        e = new Entry(type, converter);
+        entry = new Entry(type, converter);
 
         // Save the entry for future selects. This class must be threadsafe,
         // but there is no synchronization. Since the hashtable is being used
@@ -76,13 +76,13 @@ class ConverterSet {
         // Do all updates on a copy: slots in iSelectEntries must not be
         // updated by multiple threads as this can allow all null slots to be
         // consumed.
-        entries = (Entry[])entries.clone();
+        entries = (Entry[]) entries.clone();
 
         // Add new entry.
-        entries[index] = e;
+        entries[index] = entry;
 
         // Verify that at least one null slot exists!
-        for (int i=0; i<length; i++) {
+        for (int i = 0; i < length; i++) {
             if (entries[i] == null) {
                 // Found a null slot, swap in new hashtable.
                 iSelectEntries = entries;
@@ -94,16 +94,15 @@ class ConverterSet {
 
         int newLength = length << 1;
         Entry[] newEntries = new Entry[newLength];
-        for (int i=0; i<length; i++) {
-            e = entries[i];
-            type = e.iType;
-            index = type == null ? 0 : type.hashCode() & (newLength - 1);
+        for (Entry existingEntry : entries) {
+            Class<?> entryType = existingEntry.iType;
+            index = entryType == null ? 0 : entryType.hashCode() & (newLength - 1);
             while (newEntries[index] != null) {
                 if (++index >= newLength) {
                     index = 0;
                 }
             }
-            newEntries[index] = e;
+            newEntries[index] = existingEntry;
         }
 
         // Swap in new hashtable.
@@ -139,7 +138,7 @@ class ConverterSet {
         Converter[] converters = iConverters;
         int length = converters.length;
 
-        for (int i=0; i<length; i++) {
+        for (int i = 0; i < length; i++) {
             Converter existing = converters[i];
             if (converter.equals(existing)) {
                 // Already in the set.
@@ -148,18 +147,11 @@ class ConverterSet {
                 }
                 return this;
             }
-            
+
             if (converter.getSupportedType() == existing.getSupportedType()) {
                 // Replace the converter.
-                Converter[] copy = new Converter[length];
-                    
-                for (int j=0; j<length; j++) {
-                    if (j != i) {
-                        copy[j] = converters[j];
-                    } else {
-                        copy[j] = converter;
-                    }
-                }
+                Converter[] copy = (Converter[]) converters.clone();
+                copy[i] = converter;
 
                 if (removed != null) {
                     removed[0] = existing;
@@ -172,7 +164,7 @@ class ConverterSet {
         Converter[] copy = new Converter[length + 1];
         System.arraycopy(converters, 0, copy, 0, length);
         copy[length] = converter;
-        
+
         if (removed != null) {
             removed[0] = null;
         }
@@ -242,10 +234,9 @@ class ConverterSet {
     private static Converter selectSlow(ConverterSet set, Class<?> type) {
         Converter[] converters = set.iConverters;
         int length = converters.length;
-        Converter converter;
 
-        for (int i=length; --i>=0; ) {
-            converter = converters[i];
+        for (int i = length; --i >= 0;) {
+            Converter converter = converters[i];
             Class<?> supportedType = converter.getSupportedType();
 
             if (supportedType == type) {
@@ -274,10 +265,10 @@ class ConverterSet {
         // At this point, there exist multiple potential converters.
 
         // Eliminate supertypes.
-        for (int i=length; --i>=0; ) {
-            converter = converters[i];
+        for (int i = length; --i >= 0;) {
+            Converter converter = converters[i];
             Class<?> supportedType = converter.getSupportedType();
-            for (int j=length; --j>=0; ) {
+            for (int j = length; --j >= 0;) {
                 if (j != i && converters[j].getSupportedType().isAssignableFrom(supportedType)) {
                     // Eliminate supertype.
                     set = set.remove(j, null);
@@ -286,8 +277,8 @@ class ConverterSet {
                     i = length - 1;
                 }
             }
-        }        
-        
+        }
+
         // Check what remains in the set.
 
         if (length == 1) {
@@ -298,21 +289,21 @@ class ConverterSet {
         // Class c implements a, b {}
         // Converters exist only for a and b. Which is better? Neither.
 
-        StringBuilder msg = new StringBuilder();
-        msg.append("Unable to find best converter for type \"");
-        msg.append(type.getName());
-        msg.append("\" from remaining set: ");
-        for (int i=0; i<length; i++) {
-            converter = converters[i];
+        StringBuilder message = new StringBuilder();
+        message.append("Unable to find best converter for type \"");
+        message.append(type.getName());
+        message.append("\" from remaining set: ");
+        for (int i = 0; i < length; i++) {
+            Converter converter = converters[i];
             Class<?> supportedType = converter.getSupportedType();
 
-            msg.append(converter.getClass().getName());
-            msg.append('[');
-            msg.append(supportedType == null ? null : supportedType.getName());
-            msg.append("], ");
+            message.append(converter.getClass().getName());
+            message.append('[');
+            message.append(supportedType == null ? null : supportedType.getName());
+            message.append("], ");
         }
 
-        throw new IllegalStateException(msg.toString());
+        throw new IllegalStateException(message.toString());
     }
 
     static class Entry {

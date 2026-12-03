@@ -439,7 +439,7 @@ public class DateTimeParserBucket {
         int count = iSavedFieldsCount;
         if (iSavedFieldsShared) {
             // clone so that sort does not affect saved state
-            iSavedFields = savedFields = (SavedField[])iSavedFields.clone();
+            iSavedFields = savedFields = (SavedField[]) iSavedFields.clone();
             iSavedFieldsShared = false;
         }
         sort(savedFields, count);
@@ -447,8 +447,9 @@ public class DateTimeParserBucket {
             // alter base year for parsing if first field is month or day
             DurationField months = DurationFieldType.months().getField(iChrono);
             DurationField days = DurationFieldType.days().getField(iChrono);
-            DurationField first = savedFields[0].iField.getDurationField();
-            if (compareReverse(first, months) >= 0 && compareReverse(first, days) <= 0) {
+            DurationField firstField = savedFields[0].iField.getDurationField();
+            if (compareReverse(firstField, months) >= 0
+                    && compareReverse(firstField, days) <= 0) {
                 saveField(DateTimeFieldType.year(), iDefaultYear);
                 return computeMillis(resetFields, text);
             }
@@ -460,9 +461,10 @@ public class DateTimeParserBucket {
                 millis = savedFields[i].set(millis, resetFields);
             }
             if (resetFields) {
+                int lastFieldIndex = count - 1;
                 for (int i = 0; i < count; i++) {
                     if (!savedFields[i].iField.isLenient()) {
-                        millis = savedFields[i].set(millis, i == (count - 1));
+                        millis = savedFields[i].set(millis, i == lastFieldIndex);
                     }
                 }
             }
@@ -472,7 +474,7 @@ public class DateTimeParserBucket {
             }
             throw e;
         }
-        
+
         if (iOffset != null) {
             millis -= iOffset;
         } else if (iZone != null) {
@@ -486,7 +488,7 @@ public class DateTimeParserBucket {
                 throw new IllegalInstantException(message);
             }
         }
-        
+
         return millis;
     }
     

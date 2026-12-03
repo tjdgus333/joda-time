@@ -102,51 +102,54 @@ class StringConverter extends AbstractConverter
         // parse here because duration could be bigger than the int supported
         // by the period parser
         String original = (String) object;
-        String str = original;
-        int len = str.length();
-        if (len >= 4 &&
-            (str.charAt(0) == 'P' || str.charAt(0) == 'p') &&
-            (str.charAt(1) == 'T' || str.charAt(1) == 't') &&
-            (str.charAt(len - 1) == 'S' || str.charAt(len - 1) == 's')) {
-            // ok
-        } else {
+        String duration = original;
+        int length = duration.length();
+        boolean validPrefix = length >= 4
+                && (duration.charAt(0) == 'P' || duration.charAt(0) == 'p')
+                && (duration.charAt(1) == 'T' || duration.charAt(1) == 't');
+        boolean validSuffix = length >= 4
+                && (duration.charAt(length - 1) == 'S' || duration.charAt(length - 1) == 's');
+        if (!validPrefix || !validSuffix) {
             throw new IllegalArgumentException("Invalid format: \"" + original + '"');
         }
-        str = str.substring(2, len - 1);
-        int dot = -1;
+
+        duration = duration.substring(2, length - 1);
+        int decimalPoint = -1;
         boolean negative = false;
-        for (int i = 0; i < str.length(); i++) {
-            if (str.charAt(i) >= '0' && str.charAt(i) <= '9') {
+        for (int i = 0; i < duration.length(); i++) {
+            char character = duration.charAt(i);
+            if (character >= '0' && character <= '9') {
                 // ok
-            } else if (i == 0 && str.charAt(0) == '-') {
+            } else if (i == 0 && character == '-') {
                 // ok
                 negative = true;
-            } else if (i > (negative ? 1 : 0) && str.charAt(i) == '.' && dot == -1) {
+            } else if (i > (negative ? 1 : 0) && character == '.' && decimalPoint == -1) {
                 // ok
-                dot = i;
+                decimalPoint = i;
             } else {
                 throw new IllegalArgumentException("Invalid format: \"" + original + '"');
             }
         }
-        long millis = 0, seconds = 0;
+
+        long millis = 0;
+        long seconds;
         int firstDigit = negative ? 1 : 0;
-        if (dot > 0) {
-            seconds = Long.parseLong(str.substring(firstDigit, dot));
-            str = str.substring(dot + 1);
-            if (str.length() != 3) {
-                str = (str + "000").substring(0, 3);
+        if (decimalPoint > 0) {
+            seconds = Long.parseLong(duration.substring(firstDigit, decimalPoint));
+            duration = duration.substring(decimalPoint + 1);
+            if (duration.length() != 3) {
+                duration = (duration + "000").substring(0, 3);
             }
-            millis = Integer.parseInt(str);
+            millis = Integer.parseInt(duration);
         } else if (negative) {
-            seconds = Long.parseLong(str.substring(firstDigit, str.length()));
+            seconds = Long.parseLong(duration.substring(firstDigit, duration.length()));
         } else {
-            seconds = Long.parseLong(str);
+            seconds = Long.parseLong(duration);
         }
         if (negative) {
             return FieldUtils.safeAdd(FieldUtils.safeMultiply(-seconds, 1000), -millis);
-        } else {
-            return FieldUtils.safeAdd(FieldUtils.safeMultiply(seconds, 1000), millis);
         }
+        return FieldUtils.safeAdd(FieldUtils.safeMultiply(seconds, 1000), millis);
     }
 
     //-----------------------------------------------------------------------
@@ -182,58 +185,58 @@ class StringConverter extends AbstractConverter
      * @param chrono  the chronology to use, may be null
      */
     public void setInto(ReadWritableInterval writableInterval, Object object, Chronology chrono) {
-        String str = (String) object;
+        String interval = (String) object;
 
-        int separator = str.indexOf('/');
+        int separator = interval.indexOf('/');
         if (separator < 0) {
-            throw new IllegalArgumentException("Format requires a '/' separator: " + str);
+            throw new IllegalArgumentException("Format requires a '/' separator: " + interval);
         }
 
-        String leftStr = str.substring(0, separator);
-        if (leftStr.length() <= 0) {
-            throw new IllegalArgumentException("Format invalid: " + str);
+        String left = interval.substring(0, separator);
+        if (left.length() == 0) {
+            throw new IllegalArgumentException("Format invalid: " + interval);
         }
-        String rightStr = str.substring(separator + 1);
-        if (rightStr.length() <= 0) {
-            throw new IllegalArgumentException("Format invalid: " + str);
+        String right = interval.substring(separator + 1);
+        if (right.length() == 0) {
+            throw new IllegalArgumentException("Format invalid: " + interval);
         }
 
-        DateTimeFormatter dateTimeParser = ISODateTimeFormat.dateTimeParser();
-        dateTimeParser = dateTimeParser.withChronology(chrono);
+        DateTimeFormatter dateTimeParser = ISODateTimeFormat.dateTimeParser().withChronology(chrono);
         PeriodFormatter periodParser = ISOPeriodFormat.standard();
-        long startInstant = 0, endInstant = 0;
+        long startInstant = 0;
+        long endInstant = 0;
         Period period = null;
         Chronology parsedChrono = null;
-        
+
         // before slash
-        char c = leftStr.charAt(0);
-        if (c == 'P' || c == 'p') {
-            period = periodParser.withParseType(getPeriodType(leftStr)).parsePeriod(leftStr);
+        char firstCharacter = left.charAt(0);
+        if (firstCharacter == 'P' || firstCharacter == 'p') {
+            period = periodParser.withParseType(getPeriodType(left)).parsePeriod(left);
         } else {
-            DateTime start = dateTimeParser.parseDateTime(leftStr);
+            DateTime start = dateTimeParser.parseDateTime(left);
             startInstant = start.getMillis();
             parsedChrono = start.getChronology();
         }
-        
+
         // after slash
-        c = rightStr.charAt(0);
-        if (c == 'P' || c == 'p') {
+        firstCharacter = right.charAt(0);
+        if (firstCharacter == 'P' || firstCharacter == 'p') {
             if (period != null) {
-                throw new IllegalArgumentException("Interval composed of two durations: " + str);
+                throw new IllegalArgumentException("Interval composed of two durations: " + interval);
             }
-            period = periodParser.withParseType(getPeriodType(rightStr)).parsePeriod(rightStr);
-            chrono = (chrono != null ? chrono : parsedChrono);
+            period = periodParser.withParseType(getPeriodType(right)).parsePeriod(right);
+            chrono = chrono != null ? chrono : parsedChrono;
             endInstant = chrono.add(period, startInstant, 1);
         } else {
-            DateTime end = dateTimeParser.parseDateTime(rightStr);
+            DateTime end = dateTimeParser.parseDateTime(right);
             endInstant = end.getMillis();
-            parsedChrono = (parsedChrono != null ? parsedChrono : end.getChronology());
-            chrono = (chrono != null ? chrono : parsedChrono);
+            parsedChrono = parsedChrono != null ? parsedChrono : end.getChronology();
+            chrono = chrono != null ? chrono : parsedChrono;
             if (period != null) {
                 startInstant = chrono.add(period, endInstant, -1);
             }
         }
-        
+
         writableInterval.setInterval(startInstant, endInstant);
         writableInterval.setChronology(chrono);
     }

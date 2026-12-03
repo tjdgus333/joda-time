@@ -91,27 +91,28 @@ abstract class BasicGJChronology extends BasicChronology {
         // the instant isn't measured in milliseconds, but in units of
         // (128/125)seconds.
 
-        int i = (int)((millis - getYearMillis(year)) >> 10);
+        int instant = (int) ((millis - getYearMillis(year)) >> 10);
 
         // There are 86400000 milliseconds per day, but divided by 1024 is
         // 84375. There are 84375 (128/125)seconds per day.
+        final int unitsPerDay = 84375;
 
-        return
-            (isLeapYear(year))
-            ? ((i < 182 * 84375)
-               ? ((i < 91 * 84375)
-                  ? ((i < 31 * 84375) ? 1 : (i < 60 * 84375) ? 2 : 3)
-                  : ((i < 121 * 84375) ? 4 : (i < 152 * 84375) ? 5 : 6))
-               : ((i < 274 * 84375)
-                  ? ((i < 213 * 84375) ? 7 : (i < 244 * 84375) ? 8 : 9)
-                  : ((i < 305 * 84375) ? 10 : (i < 335 * 84375) ? 11 : 12)))
-            : ((i < 181 * 84375)
-               ? ((i < 90 * 84375)
-                  ? ((i < 31 * 84375) ? 1 : (i < 59 * 84375) ? 2 : 3)
-                  : ((i < 120 * 84375) ? 4 : (i < 151 * 84375) ? 5 : 6))
-               : ((i < 273 * 84375)
-                  ? ((i < 212 * 84375) ? 7 : (i < 243 * 84375) ? 8 : 9)
-                  : ((i < 304 * 84375) ? 10 : (i < 334 * 84375) ? 11 : 12)));
+        if (isLeapYear(year)) {
+            return instant < 182 * unitsPerDay
+                    ? (instant < 91 * unitsPerDay
+                            ? (instant < 31 * unitsPerDay ? 1 : instant < 60 * unitsPerDay ? 2 : 3)
+                            : (instant < 121 * unitsPerDay ? 4 : instant < 152 * unitsPerDay ? 5 : 6))
+                    : (instant < 274 * unitsPerDay
+                            ? (instant < 213 * unitsPerDay ? 7 : instant < 244 * unitsPerDay ? 8 : 9)
+                            : (instant < 305 * unitsPerDay ? 10 : instant < 335 * unitsPerDay ? 11 : 12));
+        }
+        return instant < 181 * unitsPerDay
+                ? (instant < 90 * unitsPerDay
+                        ? (instant < 31 * unitsPerDay ? 1 : instant < 59 * unitsPerDay ? 2 : 3)
+                        : (instant < 120 * unitsPerDay ? 4 : instant < 151 * unitsPerDay ? 5 : 6))
+                : (instant < 273 * unitsPerDay
+                        ? (instant < 212 * unitsPerDay ? 7 : instant < 243 * unitsPerDay ? 8 : 9)
+                        : (instant < 304 * unitsPerDay ? 10 : instant < 334 * unitsPerDay ? 11 : 12));
     }
 
     //-----------------------------------------------------------------------

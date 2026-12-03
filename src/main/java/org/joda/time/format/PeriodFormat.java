@@ -223,88 +223,99 @@ public class PeriodFormat {
         }
     }
 
-    private static PeriodFormatter buildRegExFormatter(ResourceBundle b, Locale locale) {
-        String[] variants = retrieveVariants(b);
-        String regExSeparator = b.getString("PeriodFormat.regex.separator");
-        
+    private static PeriodFormatter buildRegExFormatter(ResourceBundle bundle, Locale locale) {
+        String[] variants = retrieveVariants(bundle);
+        String regularExpressionSeparator = bundle.getString("PeriodFormat.regex.separator");
+        String commaSpace = bundle.getString("PeriodFormat.commaspace");
+        String spaceAndSpace = bundle.getString("PeriodFormat.spaceandspace");
+
         PeriodFormatterBuilder builder = new PeriodFormatterBuilder();
         builder.appendYears();
-        if (containsKey(b, "PeriodFormat.years.regex")) {
+        if (containsKey(bundle, "PeriodFormat.years.regex")) {
             builder.appendSuffix(
-                b.getString("PeriodFormat.years.regex").split(regExSeparator),
-                b.getString("PeriodFormat.years.list").split(regExSeparator));
+                    bundle.getString("PeriodFormat.years.regex").split(regularExpressionSeparator),
+                    bundle.getString("PeriodFormat.years.list").split(regularExpressionSeparator));
         } else {
-            builder.appendSuffix(b.getString("PeriodFormat.year"), b.getString("PeriodFormat.years"));
+            builder.appendSuffix(
+                    bundle.getString("PeriodFormat.year"), bundle.getString("PeriodFormat.years"));
         }
 
-        builder.appendSeparator(b.getString("PeriodFormat.commaspace"), b.getString("PeriodFormat.spaceandspace"), variants);
+        builder.appendSeparator(commaSpace, spaceAndSpace, variants);
         builder.appendMonths();
-        if (containsKey(b, "PeriodFormat.months.regex")) {
+        if (containsKey(bundle, "PeriodFormat.months.regex")) {
             builder.appendSuffix(
-                    b.getString("PeriodFormat.months.regex").split(regExSeparator),
-                    b.getString("PeriodFormat.months.list").split(regExSeparator));
+                    bundle.getString("PeriodFormat.months.regex").split(regularExpressionSeparator),
+                    bundle.getString("PeriodFormat.months.list").split(regularExpressionSeparator));
         } else {
-            builder.appendSuffix(b.getString("PeriodFormat.month"), b.getString("PeriodFormat.months"));
-        }        
-
-        builder.appendSeparator(b.getString("PeriodFormat.commaspace"), b.getString("PeriodFormat.spaceandspace"), variants);
-        builder.appendWeeks();
-        if (containsKey(b, "PeriodFormat.weeks.regex")) {
             builder.appendSuffix(
-                    b.getString("PeriodFormat.weeks.regex").split(regExSeparator),
-                    b.getString("PeriodFormat.weeks.list").split(regExSeparator));
-        } else {
-            builder.appendSuffix(b.getString("PeriodFormat.week"), b.getString("PeriodFormat.weeks"));
-        }            
-
-        builder.appendSeparator(b.getString("PeriodFormat.commaspace"), b.getString("PeriodFormat.spaceandspace"), variants);
-        builder.appendDays();
-        if (containsKey(b, "PeriodFormat.days.regex")) {
-            builder.appendSuffix(
-                    b.getString("PeriodFormat.days.regex").split(regExSeparator),
-                    b.getString("PeriodFormat.days.list").split(regExSeparator));
-        } else {
-            builder.appendSuffix(b.getString("PeriodFormat.day"), b.getString("PeriodFormat.days"));
-        }            
-
-        builder.appendSeparator(b.getString("PeriodFormat.commaspace"), b.getString("PeriodFormat.spaceandspace"), variants);
-        builder.appendHours();
-        if (containsKey(b, "PeriodFormat.hours.regex")) {
-            builder.appendSuffix(
-                    b.getString("PeriodFormat.hours.regex").split(regExSeparator),
-                    b.getString("PeriodFormat.hours.list").split(regExSeparator));
-        } else {
-            builder.appendSuffix(b.getString("PeriodFormat.hour"), b.getString("PeriodFormat.hours"));
-        }            
-
-        builder.appendSeparator(b.getString("PeriodFormat.commaspace"), b.getString("PeriodFormat.spaceandspace"), variants);
-        builder.appendMinutes();
-        if (containsKey(b, "PeriodFormat.minutes.regex")) {
-            builder.appendSuffix(
-                    b.getString("PeriodFormat.minutes.regex").split(regExSeparator),
-                    b.getString("PeriodFormat.minutes.list").split(regExSeparator));
-        } else {
-            builder.appendSuffix(b.getString("PeriodFormat.minute"), b.getString("PeriodFormat.minutes"));
-        }    
-
-        builder.appendSeparator(b.getString("PeriodFormat.commaspace"), b.getString("PeriodFormat.spaceandspace"), variants);
-        builder.appendSeconds();
-        if (containsKey(b, "PeriodFormat.seconds.regex")) {
-            builder.appendSuffix(
-                    b.getString("PeriodFormat.seconds.regex").split(regExSeparator),
-                    b.getString("PeriodFormat.seconds.list").split(regExSeparator));
-        } else {
-            builder.appendSuffix(b.getString("PeriodFormat.second"), b.getString("PeriodFormat.seconds"));
+                    bundle.getString("PeriodFormat.month"), bundle.getString("PeriodFormat.months"));
         }
 
-        builder.appendSeparator(b.getString("PeriodFormat.commaspace"), b.getString("PeriodFormat.spaceandspace"), variants);
-        builder.appendMillis();
-        if (containsKey(b, "PeriodFormat.milliseconds.regex")) {
+        builder.appendSeparator(commaSpace, spaceAndSpace, variants);
+        builder.appendWeeks();
+        if (containsKey(bundle, "PeriodFormat.weeks.regex")) {
             builder.appendSuffix(
-                    b.getString("PeriodFormat.milliseconds.regex").split(regExSeparator),
-                    b.getString("PeriodFormat.milliseconds.list").split(regExSeparator));
+                    bundle.getString("PeriodFormat.weeks.regex").split(regularExpressionSeparator),
+                    bundle.getString("PeriodFormat.weeks.list").split(regularExpressionSeparator));
         } else {
-            builder.appendSuffix(b.getString("PeriodFormat.millisecond"), b.getString("PeriodFormat.milliseconds"));
+            builder.appendSuffix(
+                    bundle.getString("PeriodFormat.week"), bundle.getString("PeriodFormat.weeks"));
+        }
+
+        builder.appendSeparator(commaSpace, spaceAndSpace, variants);
+        builder.appendDays();
+        if (containsKey(bundle, "PeriodFormat.days.regex")) {
+            builder.appendSuffix(
+                    bundle.getString("PeriodFormat.days.regex").split(regularExpressionSeparator),
+                    bundle.getString("PeriodFormat.days.list").split(regularExpressionSeparator));
+        } else {
+            builder.appendSuffix(
+                    bundle.getString("PeriodFormat.day"), bundle.getString("PeriodFormat.days"));
+        }
+
+        builder.appendSeparator(commaSpace, spaceAndSpace, variants);
+        builder.appendHours();
+        if (containsKey(bundle, "PeriodFormat.hours.regex")) {
+            builder.appendSuffix(
+                    bundle.getString("PeriodFormat.hours.regex").split(regularExpressionSeparator),
+                    bundle.getString("PeriodFormat.hours.list").split(regularExpressionSeparator));
+        } else {
+            builder.appendSuffix(
+                    bundle.getString("PeriodFormat.hour"), bundle.getString("PeriodFormat.hours"));
+        }
+
+        builder.appendSeparator(commaSpace, spaceAndSpace, variants);
+        builder.appendMinutes();
+        if (containsKey(bundle, "PeriodFormat.minutes.regex")) {
+            builder.appendSuffix(
+                    bundle.getString("PeriodFormat.minutes.regex").split(regularExpressionSeparator),
+                    bundle.getString("PeriodFormat.minutes.list").split(regularExpressionSeparator));
+        } else {
+            builder.appendSuffix(
+                    bundle.getString("PeriodFormat.minute"), bundle.getString("PeriodFormat.minutes"));
+        }
+
+        builder.appendSeparator(commaSpace, spaceAndSpace, variants);
+        builder.appendSeconds();
+        if (containsKey(bundle, "PeriodFormat.seconds.regex")) {
+            builder.appendSuffix(
+                    bundle.getString("PeriodFormat.seconds.regex").split(regularExpressionSeparator),
+                    bundle.getString("PeriodFormat.seconds.list").split(regularExpressionSeparator));
+        } else {
+            builder.appendSuffix(
+                    bundle.getString("PeriodFormat.second"), bundle.getString("PeriodFormat.seconds"));
+        }
+
+        builder.appendSeparator(commaSpace, spaceAndSpace, variants);
+        builder.appendMillis();
+        if (containsKey(bundle, "PeriodFormat.milliseconds.regex")) {
+            builder.appendSuffix(
+                    bundle.getString("PeriodFormat.milliseconds.regex").split(regularExpressionSeparator),
+                    bundle.getString("PeriodFormat.milliseconds.list").split(regularExpressionSeparator));
+        } else {
+            builder.appendSuffix(
+                    bundle.getString("PeriodFormat.millisecond"),
+                    bundle.getString("PeriodFormat.milliseconds"));
         }
         return builder.toFormatter().withLocale(locale);
     }

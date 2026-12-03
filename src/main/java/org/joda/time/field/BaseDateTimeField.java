@@ -321,49 +321,50 @@ public abstract class BaseDateTimeField extends DateTimeField {
         // trouble is when dealing with days and months, so we use this technique of
         // adding/removing one from the larger field at a time
         DateTimeField nextField = null;
-        
+        int nextFieldIndex = fieldIndex - 1;
+
         while (valueToAdd > 0) {
-            int max = getMaximumValue(instant, values);
-            long proposed = values[fieldIndex] + valueToAdd;
-            if (proposed <= max) {
-                values[fieldIndex] = (int) proposed;
+            int maximum = getMaximumValue(instant, values);
+            long proposedValue = values[fieldIndex] + valueToAdd;
+            if (proposedValue <= maximum) {
+                values[fieldIndex] = (int) proposedValue;
                 break;
             }
             if (nextField == null) {
                 if (fieldIndex == 0) {
                     throw new IllegalArgumentException("Maximum value exceeded for add");
                 }
-                nextField = instant.getField(fieldIndex - 1);
+                nextField = instant.getField(nextFieldIndex);
                 // test only works if this field is UTC (ie. local)
                 if (getRangeDurationField().getType() != nextField.getDurationField().getType()) {
                     throw new IllegalArgumentException("Fields invalid for add");
                 }
             }
-            valueToAdd -= (max + 1) - values[fieldIndex];  // reduce the amount to add
-            values = nextField.add(instant, fieldIndex - 1, values, 1);  // add 1 to next bigger field
+            valueToAdd -= (maximum + 1) - values[fieldIndex];  // reduce the amount to add
+            values = nextField.add(instant, nextFieldIndex, values, 1);  // add 1 to next bigger field
             values[fieldIndex] = getMinimumValue(instant, values);  // reset this field to zero
         }
         while (valueToAdd < 0) {
-            int min = getMinimumValue(instant, values);
-            long proposed = values[fieldIndex] + valueToAdd;
-            if (proposed >= min) {
-                values[fieldIndex] = (int) proposed;
+            int minimum = getMinimumValue(instant, values);
+            long proposedValue = values[fieldIndex] + valueToAdd;
+            if (proposedValue >= minimum) {
+                values[fieldIndex] = (int) proposedValue;
                 break;
             }
             if (nextField == null) {
                 if (fieldIndex == 0) {
                     throw new IllegalArgumentException("Maximum value exceeded for add");
                 }
-                nextField = instant.getField(fieldIndex - 1);
+                nextField = instant.getField(nextFieldIndex);
                 if (getRangeDurationField().getType() != nextField.getDurationField().getType()) {
                     throw new IllegalArgumentException("Fields invalid for add");
                 }
             }
-            valueToAdd -= (min - 1) - values[fieldIndex];  // reduce the amount to add
-            values = nextField.add(instant, fieldIndex - 1, values, -1);  // subtract 1 from next bigger field
+            valueToAdd -= (minimum - 1) - values[fieldIndex];  // reduce the amount to add
+            values = nextField.add(instant, nextFieldIndex, values, -1);  // subtract 1 from next bigger field
             values[fieldIndex] = getMaximumValue(instant, values);  // reset this field to max value
         }
-        
+
         return set(instant, fieldIndex, values, values[fieldIndex]);  // adjusts smaller fields
     }
 
@@ -403,53 +404,54 @@ public abstract class BaseDateTimeField extends DateTimeField {
         // trouble is when dealing with days and months, so we use this technique of
         // adding/removing one from the larger field at a time
         DateTimeField nextField = null;
-        
+        int nextFieldIndex = fieldIndex - 1;
+
         while (valueToAdd > 0) {
-            int max = getMaximumValue(instant, values);
-            long proposed = values[fieldIndex] + valueToAdd;
-            if (proposed <= max) {
-                values[fieldIndex] = (int) proposed;
+            int maximum = getMaximumValue(instant, values);
+            long proposedValue = values[fieldIndex] + valueToAdd;
+            if (proposedValue <= maximum) {
+                values[fieldIndex] = (int) proposedValue;
                 break;
             }
             if (nextField == null) {
                 if (fieldIndex == 0) {
-                    valueToAdd -= (max + 1) - values[fieldIndex];
+                    valueToAdd -= (maximum + 1) - values[fieldIndex];
                     values[fieldIndex] = getMinimumValue(instant, values);
                     continue;
                 }
-                nextField = instant.getField(fieldIndex - 1);
+                nextField = instant.getField(nextFieldIndex);
                 // test only works if this field is UTC (ie. local)
                 if (getRangeDurationField().getType() != nextField.getDurationField().getType()) {
                     throw new IllegalArgumentException("Fields invalid for add");
                 }
             }
-            valueToAdd -= (max + 1) - values[fieldIndex];  // reduce the amount to add
-            values = nextField.addWrapPartial(instant, fieldIndex - 1, values, 1);  // add 1 to next bigger field
+            valueToAdd -= (maximum + 1) - values[fieldIndex];  // reduce the amount to add
+            values = nextField.addWrapPartial(instant, nextFieldIndex, values, 1);  // add 1 to next bigger field
             values[fieldIndex] = getMinimumValue(instant, values);  // reset this field to zero
         }
         while (valueToAdd < 0) {
-            int min = getMinimumValue(instant, values);
-            long proposed = values[fieldIndex] + valueToAdd;
-            if (proposed >= min) {
-                values[fieldIndex] = (int) proposed;
+            int minimum = getMinimumValue(instant, values);
+            long proposedValue = values[fieldIndex] + valueToAdd;
+            if (proposedValue >= minimum) {
+                values[fieldIndex] = (int) proposedValue;
                 break;
             }
             if (nextField == null) {
                 if (fieldIndex == 0) {
-                    valueToAdd -= (min - 1) - values[fieldIndex];
+                    valueToAdd -= (minimum - 1) - values[fieldIndex];
                     values[fieldIndex] = getMaximumValue(instant, values);
                     continue;
                 }
-                nextField = instant.getField(fieldIndex - 1);
+                nextField = instant.getField(nextFieldIndex);
                 if (getRangeDurationField().getType() != nextField.getDurationField().getType()) {
                     throw new IllegalArgumentException("Fields invalid for add");
                 }
             }
-            valueToAdd -= (min - 1) - values[fieldIndex];  // reduce the amount to add
-            values = nextField.addWrapPartial(instant, fieldIndex - 1, values, -1);  // subtract 1 from next bigger field
+            valueToAdd -= (minimum - 1) - values[fieldIndex];  // reduce the amount to add
+            values = nextField.addWrapPartial(instant, nextFieldIndex, values, -1);  // subtract 1 from next bigger field
             values[fieldIndex] = getMaximumValue(instant, values);  // reset this field to max value
         }
-        
+
         return set(instant, fieldIndex, values, values[fieldIndex]);  // adjusts smaller fields
     }
 

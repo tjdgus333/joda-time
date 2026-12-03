@@ -979,33 +979,38 @@ public class PeriodFormatterBuilder {
         private volatile String[] iOtherAffixes;
 
         public void finish(Set<PeriodFieldAffix> periodFieldAffixesToIgnore) {
-            if (iOtherAffixes == null) {
-                // Calculate the shortest affix in this instance.
-                int shortestAffixLength = Integer.MAX_VALUE;
-                String shortestAffix = null;
-                for (String affix : getAffixes()) {
-                    if (affix.length() < shortestAffixLength) {
-                        shortestAffixLength = affix.length();
-                        shortestAffix = affix;
-                    }
-                }
-                
-                // Pick only affixes that are longer than the shortest affix in this instance.
-                // This will reduce the number of parse operations and thus speed up the PeriodFormatter.
-                // also need to pick affixes that differ only in case (but not those that are identical)
-                Set<String> affixesToIgnore = new HashSet<String>();
-                for (PeriodFieldAffix periodFieldAffixToIgnore : periodFieldAffixesToIgnore) {
-                    if (periodFieldAffixToIgnore != null) {
-                        for (String affixToIgnore : periodFieldAffixToIgnore.getAffixes()) {
-                            if (affixToIgnore.length() > shortestAffixLength ||
-                                    (affixToIgnore.equalsIgnoreCase(shortestAffix) && !affixToIgnore.equals(shortestAffix))) {
-                                affixesToIgnore.add(affixToIgnore);
-                            }
-                        }                       
-                    }
-                }
-                iOtherAffixes = affixesToIgnore.toArray(new String[affixesToIgnore.size()]);
+            if (iOtherAffixes != null) {
+                return;
             }
+
+            // Calculate the shortest affix in this instance.
+            int shortestAffixLength = Integer.MAX_VALUE;
+            String shortestAffix = null;
+            for (String affix : getAffixes()) {
+                if (affix.length() < shortestAffixLength) {
+                    shortestAffixLength = affix.length();
+                    shortestAffix = affix;
+                }
+            }
+
+            // Pick only affixes that are longer than the shortest affix in this instance.
+            // This will reduce the number of parse operations and thus speed up the PeriodFormatter.
+            // also need to pick affixes that differ only in case (but not those that are identical)
+            Set<String> affixesToIgnore = new HashSet<String>();
+            for (PeriodFieldAffix periodFieldAffix : periodFieldAffixesToIgnore) {
+                if (periodFieldAffix == null) {
+                    continue;
+                }
+                for (String affix : periodFieldAffix.getAffixes()) {
+                    boolean longerThanShortest = affix.length() > shortestAffixLength;
+                    boolean differsOnlyInCase = affix.equalsIgnoreCase(shortestAffix)
+                            && !affix.equals(shortestAffix);
+                    if (longerThanShortest || differsOnlyInCase) {
+                        affixesToIgnore.add(affix);
+                    }
+                }
+            }
+            iOtherAffixes = affixesToIgnore.toArray(new String[affixesToIgnore.size()]);
         }
 
         /**
@@ -1518,10 +1523,10 @@ public class PeriodFormatterBuilder {
         }
 
         public int parseInto(
-                ReadWritablePeriod period, String text, 
+                ReadWritablePeriod period, String text,
                 int position, Locale locale) {
 
-            boolean mustParse = (iPrintZeroSetting == PRINT_ZERO_ALWAYS);
+            boolean mustParse = iPrintZeroSetting == PRINT_ZERO_ALWAYS;
 
             // Shortcut test.
             if (position >= text.length()) {
@@ -1545,23 +1550,20 @@ public class PeriodFormatterBuilder {
                 }
             }
 
-            int suffixPos = -1;
+            int suffixPosition = -1;
             if (iSuffix != null && !mustParse) {
                 // Pre-scan the suffix, to help determine if this field must be
                 // parsed.
-                suffixPos = iSuffix.scan(text, position);
-                if (suffixPos >= 0) {
+                suffixPosition = iSuffix.scan(text, position);
+                if (suffixPosition >= 0) {
                     // If suffix is found, then parse must finish.
                     mustParse = true;
                 } else {
                     // Suffix not found, so bail.
-                    if (!mustParse) {
-                        // It's okay because parsing of this field is not
-                        // required. Don't return an error. Fields down the
-                        // chain can continue on, trying to parse.
-                        return ~suffixPos;
-                    }
-                    return suffixPos;
+                    // It's okay because parsing of this field is not
+                    // required. Don't return an error. Fields down the
+                    // chain can continue on, trying to parse.
+                    return ~suffixPosition;
                 }
             }
 
@@ -1572,27 +1574,27 @@ public class PeriodFormatterBuilder {
             }
 
             int limit;
-            if (suffixPos > 0) {
-                limit = Math.min(iMaxParsedDigits, suffixPos - position);
+            if (suffixPosition > 0) {
+                limit = Math.min(iMaxParsedDigits, suffixPosition - position);
             } else {
                 limit = Math.min(iMaxParsedDigits, text.length() - position);
             }
 
             // validate input number
             int length = 0;
-            int fractPos = -1;
+            int fractionPosition = -1;
             boolean hasDigits = false;
             boolean negative = false;
             while (length < limit) {
-                char c = text.charAt(position + length);
+                char character = text.charAt(position + length);
                 // leading sign
-                if (length == 0 && (c == '-' || c == '+') && !iRejectSignedValues) {
-                    negative = c == '-';
+                if (length == 0 && (character == '-' || character == '+') && !iRejectSignedValues) {
+                    negative = character == '-';
 
                     // Next character must be a digit.
-                    if (length + 1 >= limit || 
-                        (c = text.charAt(position + length + 1)) < '0' || c > '9')
-                    {
+                    if (length + 1 >= limit
+                            || (character = text.charAt(position + length + 1)) < '0'
+                            || character > '9') {
                         break;
                     }
 
@@ -1607,21 +1609,20 @@ public class PeriodFormatterBuilder {
                     continue;
                 }
                 // main number
-                if (c >= '0' && c <= '9') {
+                if (character >= '0' && character <= '9') {
                     hasDigits = true;
-                } else {
-                    if ((c == '.' || c == ',')
-                         && (iFieldType == SECONDS_MILLIS || iFieldType == SECONDS_OPTIONAL_MILLIS)) {
-                        if (fractPos >= 0) {
-                            // can't have two decimals
-                            break;
-                        }
-                        fractPos = position + length + 1;
-                        // Expand the limit to disregard the decimal point.
-                        limit = Math.min(limit + 1, text.length() - position);
-                    } else {
+                } else if ((character == '.' || character == ',')
+                        && (iFieldType == SECONDS_MILLIS
+                        || iFieldType == SECONDS_OPTIONAL_MILLIS)) {
+                    if (fractionPosition >= 0) {
+                        // can't have two decimals
                         break;
                     }
+                    fractionPosition = position + length + 1;
+                    // Expand the limit to disregard the decimal point.
+                    limit = Math.min(limit + 1, text.length() - position);
+                } else {
+                    break;
                 }
                 length++;
             }
@@ -1630,7 +1631,7 @@ public class PeriodFormatterBuilder {
                 return ~position;
             }
 
-            if (suffixPos >= 0 && position + length != suffixPos) {
+            if (suffixPosition >= 0 && position + length != suffixPosition) {
                 // If there are additional non-digit characters before the
                 // suffix is reached, then assume that the suffix found belongs
                 // to a field not yet reached. Return original position so that
@@ -1641,42 +1642,42 @@ public class PeriodFormatterBuilder {
             if (iFieldType != SECONDS_MILLIS && iFieldType != SECONDS_OPTIONAL_MILLIS) {
                 // Handle common case.
                 setFieldValue(period, iFieldType, parseInt(text, position, length));
-            } else if (fractPos < 0) {
+            } else if (fractionPosition < 0) {
                 setFieldValue(period, SECONDS, parseInt(text, position, length));
                 setFieldValue(period, MILLIS, 0);
             } else {
-                int wholeValue = parseInt(text, position, fractPos - position - 1);
+                int wholeValue = parseInt(text, position, fractionPosition - position - 1);
                 setFieldValue(period, SECONDS, wholeValue);
 
-                int fractLen = position + length - fractPos;
-                int fractValue;
-                if (fractLen <= 0) {
-                    fractValue = 0;
+                int fractionLength = position + length - fractionPosition;
+                int fractionValue;
+                if (fractionLength <= 0) {
+                    fractionValue = 0;
                 } else {
-                    if (fractLen >= 3) {
-                        fractValue = parseInt(text, fractPos, 3);
+                    if (fractionLength >= 3) {
+                        fractionValue = parseInt(text, fractionPosition, 3);
                     } else {
-                        fractValue = parseInt(text, fractPos, fractLen);
-                        if (fractLen == 1) {
-                            fractValue *= 100;
+                        fractionValue = parseInt(text, fractionPosition, fractionLength);
+                        if (fractionLength == 1) {
+                            fractionValue *= 100;
                         } else {
-                            fractValue *= 10;
+                            fractionValue *= 10;
                         }
                     }
                     if (negative || wholeValue < 0) {
-                        fractValue = -fractValue;
+                        fractionValue = -fractionValue;
                     }
                 }
 
-                setFieldValue(period, MILLIS, fractValue);
+                setFieldValue(period, MILLIS, fractionValue);
             }
-                
+
             position += length;
 
             if (position >= 0 && iSuffix != null) {
                 position = iSuffix.parse(text, position);
             }
-                
+
             return position;
         }
 
@@ -1723,76 +1724,75 @@ public class PeriodFormatterBuilder {
             } else {
                 type = period.getPeriodType();
             }
-            if (type != null && isSupported(type, iFieldType) == false) {
+            if (type != null && !isSupported(type, iFieldType)) {
                 return Long.MAX_VALUE;
             }
 
             long value;
-
             switch (iFieldType) {
-            default:
-                return Long.MAX_VALUE;
-            case YEARS:
-                value = period.get(DurationFieldType.years());
-                break;
-            case MONTHS:
-                value = period.get(DurationFieldType.months());
-                break;
-            case WEEKS:
-                value = period.get(DurationFieldType.weeks());
-                break;
-            case DAYS:
-                value = period.get(DurationFieldType.days());
-                break;
-            case HOURS:
-                value = period.get(DurationFieldType.hours());
-                break;
-            case MINUTES:
-                value = period.get(DurationFieldType.minutes());
-                break;
-            case SECONDS:
-                value = period.get(DurationFieldType.seconds());
-                break;
-            case MILLIS:
-                value = period.get(DurationFieldType.millis());
-                break;
-            case SECONDS_MILLIS: // drop through
-            case SECONDS_OPTIONAL_MILLIS:
-                int seconds = period.get(DurationFieldType.seconds());
-                int millis = period.get(DurationFieldType.millis());
-                value = (seconds * (long) DateTimeConstants.MILLIS_PER_SECOND) + millis;
-                break;
+                default:
+                    return Long.MAX_VALUE;
+                case YEARS:
+                    value = period.get(DurationFieldType.years());
+                    break;
+                case MONTHS:
+                    value = period.get(DurationFieldType.months());
+                    break;
+                case WEEKS:
+                    value = period.get(DurationFieldType.weeks());
+                    break;
+                case DAYS:
+                    value = period.get(DurationFieldType.days());
+                    break;
+                case HOURS:
+                    value = period.get(DurationFieldType.hours());
+                    break;
+                case MINUTES:
+                    value = period.get(DurationFieldType.minutes());
+                    break;
+                case SECONDS:
+                    value = period.get(DurationFieldType.seconds());
+                    break;
+                case MILLIS:
+                    value = period.get(DurationFieldType.millis());
+                    break;
+                case SECONDS_MILLIS: // drop through
+                case SECONDS_OPTIONAL_MILLIS:
+                    int seconds = period.get(DurationFieldType.seconds());
+                    int millis = period.get(DurationFieldType.millis());
+                    value = seconds * (long) DateTimeConstants.MILLIS_PER_SECOND + millis;
+                    break;
             }
 
             // determine if period is zero and this is the last field
             if (value == 0) {
                 switch (iPrintZeroSetting) {
-                case PRINT_ZERO_NEVER:
-                    return Long.MAX_VALUE;
-                case PRINT_ZERO_RARELY_LAST:
-                    if (isZero(period) && iFieldFormatters[iFieldType] == this) {
-                        for (int i = iFieldType + 1; i <= MAX_FIELD; i++) {
-                            if (isSupported(type, i) && iFieldFormatters[i] != null) {
-                                return Long.MAX_VALUE;
-                            }
-                        }
-                    } else {
+                    case PRINT_ZERO_NEVER:
                         return Long.MAX_VALUE;
-                    }
-                    break;
-                case PRINT_ZERO_RARELY_FIRST:
-                    if (isZero(period) && iFieldFormatters[iFieldType] == this) {
-                        int i = Math.min(iFieldType, 8);  // line split out for IBM JDK
-                        i--;                              // see bug 1660490
-                        for (; i >= 0; i--) {
-                            if (isSupported(type, i) && iFieldFormatters[i] != null) {
-                                return Long.MAX_VALUE;
+                    case PRINT_ZERO_RARELY_LAST:
+                        if (isZero(period) && iFieldFormatters[iFieldType] == this) {
+                            for (int i = iFieldType + 1; i <= MAX_FIELD; i++) {
+                                if (isSupported(type, i) && iFieldFormatters[i] != null) {
+                                    return Long.MAX_VALUE;
+                                }
                             }
+                        } else {
+                            return Long.MAX_VALUE;
                         }
-                    } else {
-                        return Long.MAX_VALUE;
-                    }
-                    break;
+                        break;
+                    case PRINT_ZERO_RARELY_FIRST:
+                        if (isZero(period) && iFieldFormatters[iFieldType] == this) {
+                            int i = Math.min(iFieldType, 8);  // line split out for IBM JDK
+                            i--;                              // see bug 1660490
+                            for (; i >= 0; i--) {
+                                if (isSupported(type, i) && iFieldFormatters[i] != null) {
+                                    return Long.MAX_VALUE;
+                                }
+                            }
+                        } else {
+                            return Long.MAX_VALUE;
+                        }
+                        break;
                 }
             }
 
@@ -1971,67 +1971,64 @@ public class PeriodFormatterBuilder {
         public int calculatePrintedLength(ReadablePeriod period, Locale locale) {
             PeriodPrinter before = iBeforePrinter;
             PeriodPrinter after = iAfterPrinter;
-            
-            int sum = before.calculatePrintedLength(period, locale)
+
+            int length = before.calculatePrintedLength(period, locale)
                     + after.calculatePrintedLength(period, locale);
-            
-            if (iUseBefore) {
-                if (before.countFieldsToPrint(period, 1, locale) > 0) {
-                    if (iUseAfter) {
-                        int afterCount = after.countFieldsToPrint(period, 2, locale);
-                        if (afterCount > 0) {
-                            sum += (afterCount > 1 ? iText : iFinalText).length();
-                        }
-                    } else {
-                        sum += iText.length();
+
+            if (iUseBefore && before.countFieldsToPrint(period, 1, locale) > 0) {
+                if (iUseAfter) {
+                    int afterCount = after.countFieldsToPrint(period, 2, locale);
+                    if (afterCount > 0) {
+                        length += (afterCount > 1 ? iText : iFinalText).length();
                     }
+                } else {
+                    length += iText.length();
                 }
-            } else if (iUseAfter && after.countFieldsToPrint(period, 1, locale) > 0) {
-                sum += iText.length();
+            } else if (!iUseBefore && iUseAfter
+                    && after.countFieldsToPrint(period, 1, locale) > 0) {
+                length += iText.length();
             }
-            
-            return sum;
+
+            return length;
         }
 
-        public void printTo(StringBuffer buf, ReadablePeriod period, Locale locale) {
+        public void printTo(StringBuffer buffer, ReadablePeriod period, Locale locale) {
             PeriodPrinter before = iBeforePrinter;
             PeriodPrinter after = iAfterPrinter;
-            
-            before.printTo(buf, period, locale);
-            if (iUseBefore) {
-                if (before.countFieldsToPrint(period, 1, locale) > 0) {
-                    if (iUseAfter) {
-                        int afterCount = after.countFieldsToPrint(period, 2, locale);
-                        if (afterCount > 0) {
-                            buf.append(afterCount > 1 ? iText : iFinalText);
-                        }
-                    } else {
-                        buf.append(iText);
+
+            before.printTo(buffer, period, locale);
+            if (iUseBefore && before.countFieldsToPrint(period, 1, locale) > 0) {
+                if (iUseAfter) {
+                    int afterCount = after.countFieldsToPrint(period, 2, locale);
+                    if (afterCount > 0) {
+                        buffer.append(afterCount > 1 ? iText : iFinalText);
                     }
+                } else {
+                    buffer.append(iText);
                 }
-            } else if (iUseAfter && after.countFieldsToPrint(period, 1, locale) > 0) {
-                buf.append(iText);
+            } else if (!iUseBefore && iUseAfter
+                    && after.countFieldsToPrint(period, 1, locale) > 0) {
+                buffer.append(iText);
             }
-            after.printTo(buf, period, locale);
+            after.printTo(buffer, period, locale);
         }
 
         public void printTo(Writer out, ReadablePeriod period, Locale locale) throws IOException {
             PeriodPrinter before = iBeforePrinter;
             PeriodPrinter after = iAfterPrinter;
-            
+
             before.printTo(out, period, locale);
-            if (iUseBefore) {
-                if (before.countFieldsToPrint(period, 1, locale) > 0) {
-                    if (iUseAfter) {
-                        int afterCount = after.countFieldsToPrint(period, 2, locale);
-                        if (afterCount > 0) {
-                            out.write(afterCount > 1 ? iText : iFinalText);
-                        }
-                    } else {
-                        out.write(iText);
+            if (iUseBefore && before.countFieldsToPrint(period, 1, locale) > 0) {
+                if (iUseAfter) {
+                    int afterCount = after.countFieldsToPrint(period, 2, locale);
+                    if (afterCount > 0) {
+                        out.write(afterCount > 1 ? iText : iFinalText);
                     }
+                } else {
+                    out.write(iText);
                 }
-            } else if (iUseAfter && after.countFieldsToPrint(period, 1, locale) > 0) {
+            } else if (!iUseBefore && iUseAfter
+                    && after.countFieldsToPrint(period, 1, locale) > 0) {
                 out.write(iText);
             }
             after.printTo(out, period, locale);
@@ -2040,47 +2037,44 @@ public class PeriodFormatterBuilder {
         public int parseInto(
                 ReadWritablePeriod period, String periodStr,
                 int position, Locale locale) {
-            int oldPos = position;
+            int beforePosition = position;
             position = iBeforeParser.parseInto(period, periodStr, position, locale);
 
             if (position < 0) {
                 return position;
             }
 
-            boolean found = false;
+            boolean separatorFound = false;
             int parsedFormLength = -1;
-            if (position > oldPos) {
+            if (position > beforePosition) {
                 // Consume this separator.
-                String[] parsedForms = iParsedForms;
-                int length = parsedForms.length;
-                for (int i=0; i < length; i++) {
-                    String parsedForm = parsedForms[i];
-                    if ((parsedForm == null || parsedForm.length() == 0) ||
-                        periodStr.regionMatches(true, position, parsedForm, 0, parsedForm.length())) {
-                        
-                        parsedFormLength = (parsedForm == null ? 0 : parsedForm.length());
+                for (String parsedForm : iParsedForms) {
+                    int formLength = parsedForm == null ? 0 : parsedForm.length();
+                    if (formLength == 0
+                            || periodStr.regionMatches(true, position, parsedForm, 0, formLength)) {
+                        parsedFormLength = formLength;
                         position += parsedFormLength;
-                        found = true;
+                        separatorFound = true;
                         break;
                     }
                 }
             }
 
-            oldPos = position;
+            int afterStartPosition = position;
             position = iAfterParser.parseInto(period, periodStr, position, locale);
 
             if (position < 0) {
                 return position;
             }
 
-            if (found && position == oldPos && parsedFormLength > 0) {
+            if (separatorFound && position == afterStartPosition && parsedFormLength > 0) {
                 // Separator should not have been supplied.
-                return ~oldPos;
+                return ~afterStartPosition;
             }
 
-            if (position > oldPos && !found && !iUseBefore) {
+            if (position > afterStartPosition && !separatorFound && !iUseBefore) {
                 // Separator was required.
-                return ~oldPos;
+                return ~afterStartPosition;
             }
 
             return position;

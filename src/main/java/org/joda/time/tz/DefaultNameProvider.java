@@ -60,39 +60,47 @@ public class DefaultNameProvider implements NameProvider {
 
         Map<String, Map<String, Object>> byIdCache = iByLocaleCache.get(locale);
         if (byIdCache == null) {
-            iByLocaleCache.put(locale, byIdCache = createCache());
+            byIdCache = createCache();
+            iByLocaleCache.put(locale, byIdCache);
         }
 
         Map<String, Object> byNameKeyCache = byIdCache.get(id);
         if (byNameKeyCache == null) {
-            byIdCache.put(id, byNameKeyCache = createCache());
-            
-            String[][] zoneStringsEn = DateTimeUtils.getDateFormatSymbols(Locale.ENGLISH).getZoneStrings();
-            String[] setEn = null;
-            for (String[] strings : zoneStringsEn) {
-                if (strings != null && strings.length >= 5 && id.equals(strings[0])) {
-                    setEn = strings;
+            byNameKeyCache = createCache();
+            byIdCache.put(id, byNameKeyCache);
+
+            String[][] englishZoneStrings =
+                    DateTimeUtils.getDateFormatSymbols(Locale.ENGLISH).getZoneStrings();
+            String[] englishNames = null;
+            for (String[] names : englishZoneStrings) {
+                if (names != null && names.length >= 5 && id.equals(names[0])) {
+                    englishNames = names;
                     break;
                 }
             }
-            String[][] zoneStringsLoc = DateTimeUtils.getDateFormatSymbols(locale).getZoneStrings();
-            String[] setLoc = null;
-            for (String[] strings : zoneStringsLoc) {
-                if (strings != null && strings.length >= 5 && id.equals(strings[0])) {
-                    setLoc = strings;
+            String[][] localizedZoneStrings =
+                    DateTimeUtils.getDateFormatSymbols(locale).getZoneStrings();
+            String[] localizedNames = null;
+            for (String[] names : localizedZoneStrings) {
+                if (names != null && names.length >= 5 && id.equals(names[0])) {
+                    localizedNames = names;
                     break;
                 }
             }
-            
-            if (setEn != null && setLoc != null) {
-                byNameKeyCache.put(setEn[2], new String[] {setLoc[2], setLoc[1]});
+
+            if (englishNames != null && localizedNames != null) {
+                byNameKeyCache.put(
+                        englishNames[2], new String[] {localizedNames[2], localizedNames[1]});
                 // need to handle case where summer and winter have the same
                 // abbreviation, such as EST in Australia [1716305]
                 // we handle this by appending "-Summer", cf ZoneInfoCompiler
-                if (setEn[2].equals(setEn[4])) {
-                    byNameKeyCache.put(setEn[4] + "-Summer", new String[] {setLoc[4], setLoc[3]});
+                if (englishNames[2].equals(englishNames[4])) {
+                    byNameKeyCache.put(
+                            englishNames[4] + "-Summer",
+                            new String[] {localizedNames[4], localizedNames[3]});
                 } else {
-                    byNameKeyCache.put(setEn[4], new String[] {setLoc[4], setLoc[3]});
+                    byNameKeyCache.put(
+                            englishNames[4], new String[] {localizedNames[4], localizedNames[3]});
                 }
             }
         }
@@ -112,7 +120,8 @@ public class DefaultNameProvider implements NameProvider {
         return nameSet == null ? null : nameSet[1];
     }
 
-    private synchronized String[] getNameSet(Locale locale, String id, String nameKey, boolean standardTime) {
+    private synchronized String[] getNameSet(
+            Locale locale, String id, String nameKey, boolean standardTime) {
         if (locale == null || id == null || nameKey == null) {
             return null;
         }
@@ -122,33 +131,39 @@ public class DefaultNameProvider implements NameProvider {
 
         Map<String, Map<Boolean, Object>> byIdCache = iByLocaleCache2.get(locale);
         if (byIdCache == null) {
-            iByLocaleCache2.put(locale, byIdCache = createCache());
+            byIdCache = createCache();
+            iByLocaleCache2.put(locale, byIdCache);
         }
 
         Map<Boolean, Object> byNameKeyCache = byIdCache.get(id);
         if (byNameKeyCache == null) {
-            byIdCache.put(id, byNameKeyCache = createCache());
-            
-            String[][] zoneStringsEn = DateTimeUtils.getDateFormatSymbols(Locale.ENGLISH).getZoneStrings();
-            String[] setEn = null;
-            for (String[] strings : zoneStringsEn) {
-                if (strings != null && strings.length >= 5 && id.equals(strings[0])) {
-                    setEn = strings;
+            byNameKeyCache = createCache();
+            byIdCache.put(id, byNameKeyCache);
+
+            String[][] englishZoneStrings =
+                    DateTimeUtils.getDateFormatSymbols(Locale.ENGLISH).getZoneStrings();
+            String[] englishNames = null;
+            for (String[] names : englishZoneStrings) {
+                if (names != null && names.length >= 5 && id.equals(names[0])) {
+                    englishNames = names;
                     break;
                 }
             }
-            String[][] zoneStringsLoc = DateTimeUtils.getDateFormatSymbols(locale).getZoneStrings();
-            String[] setLoc = null;
-            for (String[] strings : zoneStringsLoc) {
-                if (strings != null && strings.length >= 5 && id.equals(strings[0])) {
-                    setLoc = strings;
+            String[][] localizedZoneStrings =
+                    DateTimeUtils.getDateFormatSymbols(locale).getZoneStrings();
+            String[] localizedNames = null;
+            for (String[] names : localizedZoneStrings) {
+                if (names != null && names.length >= 5 && id.equals(names[0])) {
+                    localizedNames = names;
                     break;
                 }
             }
-            
-            if (setEn != null && setLoc != null) {
-                byNameKeyCache.put(Boolean.TRUE, new String[] {setLoc[2], setLoc[1]});
-                byNameKeyCache.put(Boolean.FALSE, new String[] {setLoc[4], setLoc[3]});
+
+            if (englishNames != null && localizedNames != null) {
+                byNameKeyCache.put(
+                        Boolean.TRUE, new String[] {localizedNames[2], localizedNames[1]});
+                byNameKeyCache.put(
+                        Boolean.FALSE, new String[] {localizedNames[4], localizedNames[3]});
             }
         }
         return (String[]) byNameKeyCache.get(Boolean.valueOf(standardTime));

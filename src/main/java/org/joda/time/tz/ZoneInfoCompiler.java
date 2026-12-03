@@ -143,23 +143,24 @@ public class ZoneInfoCompiler {
         File outputDir = null;
         boolean verbose = false;
 
-        int i;
-        for (i = 0; i < args.length; i++) {
-            if ("-src".equals(args[i])) {
-                if (++i >= args.length) {
+        int argumentIndex;
+        for (argumentIndex = 0; argumentIndex < args.length; argumentIndex++) {
+            String argument = args[argumentIndex];
+            if ("-src".equals(argument)) {
+                if (++argumentIndex >= args.length) {
                     printUsage();
                     return;
                 }
-                inputDir = new File(args[i]);
-            } else if ("-dst".equals(args[i])) {
-                if (++i >= args.length) {
+                inputDir = new File(args[argumentIndex]);
+            } else if ("-dst".equals(argument)) {
+                if (++argumentIndex >= args.length) {
                     printUsage();
                     return;
                 }
-                outputDir = new File(args[i]);
-            } else if ("-verbose".equals(args[i])) {
+                outputDir = new File(args[argumentIndex]);
+            } else if ("-verbose".equals(argument)) {
                 verbose = true;
-            } else if ("-?".equals(args[i])) {
+            } else if ("-?".equals(argument)) {
                 printUsage();
                 return;
             } else {
@@ -167,19 +168,21 @@ public class ZoneInfoCompiler {
             }
         }
 
-        if (i >= args.length) {
+        if (argumentIndex >= args.length) {
             printUsage();
             return;
         }
 
-        File[] sources = new File[args.length - i];
-        for (int j=0; i<args.length; i++,j++) {
-            sources[j] = inputDir == null ? new File(args[i]) : new File(inputDir, args[i]);
+        File[] sources = new File[args.length - argumentIndex];
+        for (int sourceIndex = 0; argumentIndex < args.length; argumentIndex++, sourceIndex++) {
+            sources[sourceIndex] = inputDir == null
+                    ? new File(args[argumentIndex])
+                    : new File(inputDir, args[argumentIndex]);
         }
 
         ZoneInfoLogger.set(verbose);
-        ZoneInfoCompiler zic = new ZoneInfoCompiler();
-        zic.compile(outputDir, sources);
+        ZoneInfoCompiler compiler = new ZoneInfoCompiler();
+        compiler.compile(outputDir, sources);
     }
 
     private static void printUsage() {
@@ -331,77 +334,78 @@ public class ZoneInfoCompiler {
     /**
      * @return false if error.
      */
-    static boolean test(String id, DateTimeZone tz) {
-        if (!id.equals(tz.getID())) {
+    static boolean test(String id, DateTimeZone timeZone) {
+        if (!id.equals(timeZone.getID())) {
             return true;
         }
 
         // Test to ensure that reported transitions are not duplicated.
 
-        long millis = ISOChronology.getInstanceUTC().year().set(0, 1850);
-        long end = ISOChronology.getInstanceUTC().year().set(0, 2050);
+        ISOChronology chronology = ISOChronology.getInstanceUTC();
+        long millis = chronology.year().set(0, 1850);
+        long end = chronology.year().set(0, 2050);
 
-        int offset = tz.getOffset(millis);
-        int stdOffset = tz.getStandardOffset(millis);
-        String key = tz.getNameKey(millis);
+        int offset = timeZone.getOffset(millis);
+        int standardOffset = timeZone.getStandardOffset(millis);
+        String nameKey = timeZone.getNameKey(millis);
 
         List<Long> transitions = new ArrayList<Long>();
 
         while (true) {
-            long next = tz.nextTransition(millis);
+            long next = timeZone.nextTransition(millis);
             if (next == millis || next > end) {
                 break;
             }
 
             millis = next;
 
-            int nextOffset = tz.getOffset(millis);
-            int nextStdOffset = tz.getStandardOffset(millis);
-            String nextKey = tz.getNameKey(millis);
+            int nextOffset = timeZone.getOffset(millis);
+            int nextStandardOffset = timeZone.getStandardOffset(millis);
+            String nextNameKey = timeZone.getNameKey(millis);
 
-            if (offset == nextOffset && stdOffset == nextStdOffset && key.equals(nextKey)) {
-                System.out.println("*d* Error in " + tz.getID() + " "
-                                   + new DateTime(millis,
-                                                  ISOChronology.getInstanceUTC()));
+            if (offset == nextOffset
+                    && standardOffset == nextStandardOffset
+                    && nameKey.equals(nextNameKey)) {
+                System.out.println("*d* Error in " + timeZone.getID() + " "
+                        + new DateTime(millis, chronology));
                 return false;
             }
 
-            if (nextKey == null || (nextKey.length() < 3 && !"??".equals(nextKey) && !"%z".equals(nextKey))) {
-                System.out.println("*s* Error in " + tz.getID() + " "
-                                   + new DateTime(millis,
-                                                  ISOChronology.getInstanceUTC())
-                                   + ", nameKey=" + nextKey);
+            if (nextNameKey == null
+                    || (nextNameKey.length() < 3
+                    && !"??".equals(nextNameKey)
+                    && !"%z".equals(nextNameKey))) {
+                System.out.println("*s* Error in " + timeZone.getID() + " "
+                        + new DateTime(millis, chronology) + ", nameKey=" + nextNameKey);
                 return false;
             }
 
             transitions.add(Long.valueOf(millis));
 
             offset = nextOffset;
-            key = nextKey;
+            nameKey = nextNameKey;
         }
 
         // Now verify that reverse transitions match up.
 
-        millis = ISOChronology.getInstanceUTC().year().set(0, 2050);
-        end = ISOChronology.getInstanceUTC().year().set(0, 1850);
+        millis = chronology.year().set(0, 2050);
+        end = chronology.year().set(0, 1850);
 
-        for (int i=transitions.size(); --i>= 0; ) {
-            long prev = tz.previousTransition(millis);
-            if (prev == millis || prev < end) {
+        for (int i = transitions.size(); --i >= 0;) {
+            long previous = timeZone.previousTransition(millis);
+            if (previous == millis || previous < end) {
                 break;
             }
 
-            millis = prev;
+            millis = previous;
 
-            long trans = transitions.get(i).longValue();
-            
-            if (trans - 1 != millis) {
-                System.out.println("*r* Error in " + tz.getID() + " "
-                                   + new DateTime(millis,
-                                                  ISOChronology.getInstanceUTC()) + " != "
-                                   + new DateTime(trans - 1,
-                                                  ISOChronology.getInstanceUTC()));
-                                   
+            long transition = transitions.get(i).longValue();
+
+            if (transition - 1 != millis) {
+                System.out.println("*r* Error in " + timeZone.getID() + " "
+                        + new DateTime(millis, chronology) + " != "
+                        + new DateTime(transition - 1, chronology));
+
                 return false;
             }
         }
@@ -436,14 +440,14 @@ public class ZoneInfoCompiler {
      */
     public Map<String, DateTimeZone> compile(File outputDir, File[] sources) throws IOException {
         if (sources != null) {
-            for (int i=0; i<sources.length; i++) {
-                BufferedReader in = null;
+            for (File source : sources) {
+                BufferedReader reader = null;
                 try {
-                    in = new BufferedReader(new FileReader(sources[i]));
-                    parseDataFile(in, "backward".equals(sources[i].getName()));
+                    reader = new BufferedReader(new FileReader(source));
+                    parseDataFile(reader, "backward".equals(source.getName()));
                 } finally {
-                    if (in != null) {
-                        in.close();
+                    if (reader != null) {
+                        reader.close();
                     }
                 }
             }
@@ -451,28 +455,28 @@ public class ZoneInfoCompiler {
 
         if (outputDir != null) {
             if (!outputDir.exists() && !outputDir.mkdirs()) {
-                throw new IOException("Destination directory doesn't exist and cannot be created: " + outputDir);
+                throw new IOException(
+                        "Destination directory doesn't exist and cannot be created: " + outputDir);
             }
             if (!outputDir.isDirectory()) {
                 throw new IOException("Destination is not a directory: " + outputDir);
             }
         }
 
-        Map<String, DateTimeZone> map = new TreeMap<String, DateTimeZone>();
-        Map<String, Zone> sourceMap = new TreeMap<String, Zone>();
+        Map<String, DateTimeZone> zones = new TreeMap<String, DateTimeZone>();
+        Map<String, Zone> sourceZones = new TreeMap<String, Zone>();
 
         System.out.println("Writing zoneinfo files");
         // write out the standard entries
-        for (int i = 0; i < iZones.size(); i++) {
-            Zone zone = iZones.get(i);
+        for (Zone zone : iZones) {
             DateTimeZoneBuilder builder = new DateTimeZoneBuilder();
             zone.addToBuilder(builder, iRuleSets);
-            DateTimeZone tz = builder.toDateTimeZone(zone.iName, true);
-            if (test(tz.getID(), tz)) {
-                map.put(tz.getID(), tz);
-                sourceMap.put(tz.getID(), zone);
+            DateTimeZone timeZone = builder.toDateTimeZone(zone.iName, true);
+            if (test(timeZone.getID(), timeZone)) {
+                zones.put(timeZone.getID(), timeZone);
+                sourceZones.put(timeZone.getID(), zone);
                 if (outputDir != null) {
-                    writeZone(outputDir, builder, tz);
+                    writeZone(outputDir, builder, timeZone);
                 }
             }
         }
@@ -481,20 +485,21 @@ public class ZoneInfoCompiler {
         for (int i = 0; i < iGoodLinks.size(); i += 2) {
             String baseId = iGoodLinks.get(i);
             String alias = iGoodLinks.get(i + 1);
-            Zone sourceZone = sourceMap.get(baseId);
+            Zone sourceZone = sourceZones.get(baseId);
             if (sourceZone == null) {
-                System.out.println("Cannot find source zone '" + baseId + "' to link alias '" + alias + "' to");
+                System.out.println(
+                        "Cannot find source zone '" + baseId + "' to link alias '" + alias + "' to");
             } else {
                 DateTimeZoneBuilder builder = new DateTimeZoneBuilder();
                 sourceZone.addToBuilder(builder, iRuleSets);
                 DateTimeZone revived = builder.toDateTimeZone(alias, true);
                 if (test(revived.getID(), revived)) {
-                    map.put(revived.getID(), revived);
+                    zones.put(revived.getID(), revived);
                     if (outputDir != null) {
                         writeZone(outputDir, builder, revived);
                     }
                 }
-                map.put(revived.getID(), revived);
+                zones.put(revived.getID(), revived);
                 if (ZoneInfoLogger.verbose()) {
                     System.out.println("Good link: " + alias + " -> " + baseId + " revived");
                 }
@@ -506,15 +511,16 @@ public class ZoneInfoCompiler {
             for (int i = 0; i < iBackLinks.size(); i += 2) {
                 String id = iBackLinks.get(i);
                 String alias = iBackLinks.get(i + 1);
-                DateTimeZone tz = map.get(id);
-                if (tz == null) {
+                DateTimeZone timeZone = zones.get(id);
+                if (timeZone == null) {
                     if (pass > 0) {
-                        System.out.println("Cannot find time zone '" + id + "' to link alias '" + alias + "' to");
+                        System.out.println(
+                                "Cannot find time zone '" + id + "' to link alias '" + alias + "' to");
                     }
                 } else {
-                    map.put(alias, tz);
+                    zones.put(alias, timeZone);
                     if (ZoneInfoLogger.verbose()) {
-                        System.out.println("Back link: " + alias + " -> " + tz.getID());
+                        System.out.println("Back link: " + alias + " -> " + timeZone.getID());
                     }
                 }
             }
@@ -528,19 +534,20 @@ public class ZoneInfoCompiler {
                 file.getParentFile().mkdirs();
             }
 
-            OutputStream out = new FileOutputStream(file);
-            DataOutputStream dout = new DataOutputStream(out);
+            OutputStream output = new FileOutputStream(file);
+            DataOutputStream dataOutput = new DataOutputStream(output);
             try {
                 // Sort and filter out any duplicates that match case.
-                Map<String, DateTimeZone> zimap = new TreeMap<String, DateTimeZone>(String.CASE_INSENSITIVE_ORDER);
-                zimap.putAll(map);
-                writeZoneInfoMap(dout, zimap);
+                Map<String, DateTimeZone> zoneInfoMap =
+                        new TreeMap<String, DateTimeZone>(String.CASE_INSENSITIVE_ORDER);
+                zoneInfoMap.putAll(zones);
+                writeZoneInfoMap(dataOutput, zoneInfoMap);
             } finally {
-                dout.close();
+                dataOutput.close();
             }
         }
 
-        return map;
+        return zones;
     }
 
     private void writeZone(File outputDir, DateTimeZoneBuilder builder, DateTimeZone tz) throws IOException {
@@ -575,7 +582,7 @@ public class ZoneInfoCompiler {
         while ((line = in.readLine()) != null) {
             // SPEC: Leading and trailing white space on input lines is ignored.
             String trimmed = line.trim();
-            
+
             // SPEC: An unquoted sharp character (#) in the input
             // introduces a comment which extends to the end of the line the
             // sharp character appears on.
@@ -584,9 +591,9 @@ public class ZoneInfoCompiler {
             if (trimmed.length() == 0 || trimmed.charAt(0) == '#') {
                 continue;
             }
-            int index = line.indexOf('#');
-            if (index >= 0) {
-                line = line.substring(0, index);
+            int commentIndex = line.indexOf('#');
+            if (commentIndex >= 0) {
+                line = line.substring(0, commentIndex);
             }
             //System.out.println(line);
 
@@ -594,55 +601,58 @@ public class ZoneInfoCompiler {
             // another by one or more white space characters.  The white space
             // characters are space, form feed, carriage return, newline, tab,
             // and vertical tab.
-            StringTokenizer st = new StringTokenizer(line, " \f\r\t\u000b");
+            StringTokenizer tokenizer = new StringTokenizer(line, " \f\r\t\u000b");
 
-            if (Character.isWhitespace(line.charAt(0)) && st.hasMoreTokens()) {
+            if (Character.isWhitespace(line.charAt(0)) && tokenizer.hasMoreTokens()) {
                 if (zone != null) {
                     // Zone continuation
-                    zone.chain(st);
+                    zone.chain(tokenizer);
                 }
                 continue;
-            } else {
-                if (zone != null) {
-                    iZones.add(zone);
-                }
-                zone = null;
             }
+            if (zone != null) {
+                iZones.add(zone);
+            }
+            zone = null;
 
             // SPEC: Names must be in English and are case insensitive.  They appear
             // in several contexts, and include month and weekday names and
             // keywords such as maximum, only, Rolling, and Zone.  A name can be
             // abbreviated by omitting all but an initial prefix; any
             // abbreviation must be unambiguous in context.
-            if (st.hasMoreTokens()) {
-                String token = st.nextToken().toLowerCase(Locale.ENGLISH);
+            if (tokenizer.hasMoreTokens()) {
+                String token = tokenizer.nextToken().toLowerCase(Locale.ENGLISH);
                 if (RULE_LOOKUP.contains(token)) {
-                    Rule r = new Rule(st);
-                    RuleSet rs = iRuleSets.get(r.iName);
-                    if (rs == null) {
-                        rs = new RuleSet(r);
-                        iRuleSets.put(r.iName, rs);
+                    Rule rule = new Rule(tokenizer);
+                    RuleSet ruleSet = iRuleSets.get(rule.iName);
+                    if (ruleSet == null) {
+                        ruleSet = new RuleSet(rule);
+                        iRuleSets.put(rule.iName, ruleSet);
                     } else {
-                        rs.addRule(r);
+                        ruleSet.addRule(rule);
                     }
                 } else if (ZONE_LOOKUP.contains(token)) {
-                    if (st.countTokens() < 4) {
-                        throw new IllegalArgumentException("Attempting to create a Zone from an incomplete tokenizer");
+                    if (tokenizer.countTokens() < 4) {
+                        throw new IllegalArgumentException(
+                                "Attempting to create a Zone from an incomplete tokenizer");
                     }
-                    zone = new Zone(st);
+                    zone = new Zone(tokenizer);
                 } else if (LINK_LOOKUP.contains(token)) {
-                    String real = st.nextToken();
-                    String alias = st.nextToken();
+                    String real = tokenizer.nextToken();
+                    String alias = tokenizer.nextToken();
                     // links in "backward" are deprecated names
                     // links in other files should be kept
                     // special case a few to try to repair terrible damage to tzdb
-                    if (alias.equals("WET") || alias.equals("CET") || alias.equals("EET")) {
+                    if ("WET".equals(alias) || "CET".equals(alias) || "EET".equals(alias)) {
                         iGoodLinks.add(real);
                         iGoodLinks.add(alias);
-                    } else if (alias.equals("MET")) {
+                    } else if ("MET".equals(alias)) {
                         iBackLinks.add("CET");  // map MET -> CET (not Europe/Brussels)
                         iBackLinks.add(alias);
-                    } else if (backward || alias.equals("US/Pacific-New") || alias.startsWith("Etc/") || alias.equals("GMT")) {
+                    } else if (backward
+                            || "US/Pacific-New".equals(alias)
+                            || alias.startsWith("Etc/")
+                            || "GMT".equals(alias)) {
                         iBackLinks.add(real);
                         iBackLinks.add(alias);
                     } else {
@@ -678,7 +688,7 @@ public class ZoneInfoCompiler {
             iZoneChar = 'w';
         }
 
-        DateTimeOfYear(StringTokenizer st) {
+        DateTimeOfYear(StringTokenizer tokenizer) {
             int month = 1;
             int day = 1;
             int dayOfWeek = 0;
@@ -686,34 +696,34 @@ public class ZoneInfoCompiler {
             boolean advance = false;
             char zoneChar = 'w';
 
-            if (st.hasMoreTokens()) {
-                month = parseMonth(st.nextToken());
+            if (tokenizer.hasMoreTokens()) {
+                month = parseMonth(tokenizer.nextToken());
 
-                if (st.hasMoreTokens()) {
-                    String str = st.nextToken();
-                    if (str.toLowerCase(Locale.ENGLISH).startsWith("last")) {
+                if (tokenizer.hasMoreTokens()) {
+                    String token = tokenizer.nextToken();
+                    if (token.toLowerCase(Locale.ENGLISH).startsWith("last")) {
                         day = -1;
-                        dayOfWeek = parseDayOfWeek(str.substring(4));
+                        dayOfWeek = parseDayOfWeek(token.substring(4));
                         advance = false;
                     } else {
                         try {
-                            day = Integer.parseInt(str);
+                            day = Integer.parseInt(token);
                             dayOfWeek = 0;
                             advance = false;
                         } catch (NumberFormatException e) {
-                            int index = str.indexOf(">=");
+                            int index = token.indexOf(">=");
                             if (index > 0) {
-                                day = Integer.parseInt(str.substring(index + 2));
-                                dayOfWeek = parseDayOfWeek(str.substring(0, index));
+                                day = Integer.parseInt(token.substring(index + 2));
+                                dayOfWeek = parseDayOfWeek(token.substring(0, index));
                                 advance = true;
                             } else {
-                                index = str.indexOf("<=");
+                                index = token.indexOf("<=");
                                 if (index > 0) {
-                                    day = Integer.parseInt(str.substring(index + 2));
-                                    dayOfWeek = parseDayOfWeek(str.substring(0, index));
+                                    day = Integer.parseInt(token.substring(index + 2));
+                                    dayOfWeek = parseDayOfWeek(token.substring(0, index));
                                     advance = false;
                                 } else {
-                                    throw new IllegalArgumentException(str);
+                                    throw new IllegalArgumentException(token);
                                 }
                             }
                         }
@@ -721,18 +731,18 @@ public class ZoneInfoCompiler {
 
                     // the SPEC treats time as a duration from 00:00, whereas we parse it as a time
                     // as such, we cannot handle negative or times beyond 24:00
-                    if (st.hasMoreTokens()) {
-                        str = st.nextToken();
-                        zoneChar = parseZoneChar(str.charAt(str.length() - 1));
-                        if (str.equals("24:00")) {
+                    if (tokenizer.hasMoreTokens()) {
+                        token = tokenizer.nextToken();
+                        zoneChar = parseZoneChar(token.charAt(token.length() - 1));
+                        if ("24:00".equals(token)) {
                             // handle end of year
                             if (month == 12 && day == 31) {
                                 millis = parseTime("23:59:59.999");
                             } else {
-                                LocalDate date = (day == -1 ?
-                                        new LocalDate(2001, month, 1).plusMonths(1) :
-                                        new LocalDate(2001, month, day).plusDays(1));
-                                advance = (day != -1 && dayOfWeek != 0);
+                                LocalDate date = day == -1
+                                        ? new LocalDate(2001, month, 1).plusMonths(1)
+                                        : new LocalDate(2001, month, day).plusDays(1);
+                                advance = day != -1 && dayOfWeek != 0;
                                 month = date.getMonthOfYear();
                                 day = date.getDayOfMonth();
                                 if (dayOfWeek != 0) {
@@ -740,7 +750,7 @@ public class ZoneInfoCompiler {
                                 }
                             }
                         } else {
-                            millis = parseTime(str);
+                            millis = parseTime(token);
                         }
                     }
                 }

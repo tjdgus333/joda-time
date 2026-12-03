@@ -752,32 +752,28 @@ public final class GJChronology extends AssembledChronology {
 
         @Override
         public long set(long instant, int value) {
-            if (instant >= iCutover) {
-                instant = iGregorianField.set(instant, value);
-                if (instant < iCutover) {
-                    // Only adjust if gap fully crossed.
-                    if (instant + iGapDuration < iCutover) {
-                        instant = gregorianToJulian(instant);
-                    }
-                    // Verify that new value stuck.
-                    if (get(instant) != value) {
-                        throw new IllegalFieldValueException
-                            (iGregorianField.getType(), Integer.valueOf(value), null, null);
-                    }
+            boolean gregorian = instant >= iCutover;
+            DateTimeField field = gregorian ? iGregorianField : iJulianField;
+            instant = field.set(instant, value);
+
+            boolean crossedCutover = gregorian ? instant < iCutover : instant >= iCutover;
+            if (!crossedCutover) {
+                return instant;
+            }
+
+            // Only adjust if gap fully crossed.
+            if (gregorian) {
+                if (instant + iGapDuration < iCutover) {
+                    instant = gregorianToJulian(instant);
                 }
-            } else {
-                instant = iJulianField.set(instant, value);
-                if (instant >= iCutover) {
-                    // Only adjust if gap fully crossed.
-                    if (instant - iGapDuration >= iCutover) {
-                        instant = julianToGregorian(instant);
-                    }
-                    // Verify that new value stuck.
-                    if (get(instant) != value) {
-                       throw new IllegalFieldValueException
-                            (iJulianField.getType(), Integer.valueOf(value), null, null);
-                    }
-                }
+            } else if (instant - iGapDuration >= iCutover) {
+                instant = julianToGregorian(instant);
+            }
+
+            // Verify that new value stuck.
+            if (get(instant) != value) {
+                throw new IllegalFieldValueException(
+                        field.getType(), Integer.valueOf(value), null, null);
             }
             return instant;
         }
@@ -1041,31 +1037,27 @@ public final class GJChronology extends AssembledChronology {
         public long add(long instant, int value) {
             if (instant >= iCutover) {
                 instant = iGregorianField.add(instant, value);
-                if (instant < iCutover) {
-                    // Only adjust if gap fully crossed.
-                    if (instant + iGapDuration < iCutover) {
-                        if (iConvertByWeekyear) {
-                            int wyear = iGregorianChronology.weekyear().get(instant);
-                            if (wyear <= 0) {
-                                instant = iGregorianChronology.weekyear().add(instant, -1);
-                            }
-                        } else {
-                            int year = iGregorianChronology.year().get(instant);
-                            if (year <= 0) {
-                                instant = iGregorianChronology.year().add(instant, -1);
-                            }
+                // Only adjust if gap fully crossed.
+                if (instant < iCutover && instant + iGapDuration < iCutover) {
+                    if (iConvertByWeekyear) {
+                        int weekyear = iGregorianChronology.weekyear().get(instant);
+                        if (weekyear <= 0) {
+                            instant = iGregorianChronology.weekyear().add(instant, -1);
                         }
-                        instant = gregorianToJulian(instant);
+                    } else {
+                        int year = iGregorianChronology.year().get(instant);
+                        if (year <= 0) {
+                            instant = iGregorianChronology.year().add(instant, -1);
+                        }
                     }
+                    instant = gregorianToJulian(instant);
                 }
             } else {
                 instant = iJulianField.add(instant, value);
-                if (instant >= iCutover) {
-                    // Only adjust if gap fully crossed.
-                    if (instant - iGapDuration >= iCutover) {
-                        // no special handling for year zero as cutover always after year zero
-                        instant = julianToGregorian(instant);
-                    }
+                // Only adjust if gap fully crossed.
+                if (instant >= iCutover && instant - iGapDuration >= iCutover) {
+                    // no special handling for year zero as cutover always after year zero
+                    instant = julianToGregorian(instant);
                 }
             }
             return instant;
@@ -1075,31 +1067,27 @@ public final class GJChronology extends AssembledChronology {
         public long add(long instant, long value) {
             if (instant >= iCutover) {
                 instant = iGregorianField.add(instant, value);
-                if (instant < iCutover) {
-                    // Only adjust if gap fully crossed.
-                    if (instant + iGapDuration < iCutover) {
-                        if (iConvertByWeekyear) {
-                            int wyear = iGregorianChronology.weekyear().get(instant);
-                            if (wyear <= 0) {
-                                instant = iGregorianChronology.weekyear().add(instant, -1);
-                            }
-                        } else {
-                            int year = iGregorianChronology.year().get(instant);
-                            if (year <= 0) {
-                                instant = iGregorianChronology.year().add(instant, -1);
-                            }
+                // Only adjust if gap fully crossed.
+                if (instant < iCutover && instant + iGapDuration < iCutover) {
+                    if (iConvertByWeekyear) {
+                        int weekyear = iGregorianChronology.weekyear().get(instant);
+                        if (weekyear <= 0) {
+                            instant = iGregorianChronology.weekyear().add(instant, -1);
                         }
-                        instant = gregorianToJulian(instant);
+                    } else {
+                        int year = iGregorianChronology.year().get(instant);
+                        if (year <= 0) {
+                            instant = iGregorianChronology.year().add(instant, -1);
+                        }
                     }
+                    instant = gregorianToJulian(instant);
                 }
             } else {
                 instant = iJulianField.add(instant, value);
-                if (instant >= iCutover) {
-                    // Only adjust if gap fully crossed.
-                    if (instant - iGapDuration >= iCutover) {
-                        // no special handling for year zero as cutover always after year zero
-                        instant = julianToGregorian(instant);
-                    }
+                // Only adjust if gap fully crossed.
+                if (instant >= iCutover && instant - iGapDuration >= iCutover) {
+                    // no special handling for year zero as cutover always after year zero
+                    instant = julianToGregorian(instant);
                 }
             }
             return instant;

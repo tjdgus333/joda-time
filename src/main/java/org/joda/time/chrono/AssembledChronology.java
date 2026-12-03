@@ -365,64 +365,58 @@ public abstract class AssembledChronology extends BaseChronology {
         }
         assemble(fields);
 
-        {
-            DurationField f;
-            iMillis    = (f = fields.millis)    != null ? f : super.millis();
-            iSeconds   = (f = fields.seconds)   != null ? f : super.seconds();
-            iMinutes   = (f = fields.minutes)   != null ? f : super.minutes();
-            iHours     = (f = fields.hours)     != null ? f : super.hours();
-            iHalfdays  = (f = fields.halfdays)  != null ? f : super.halfdays();
-            iDays      = (f = fields.days)      != null ? f : super.days();
-            iWeeks     = (f = fields.weeks)     != null ? f : super.weeks();
-            iWeekyears = (f = fields.weekyears) != null ? f : super.weekyears();
-            iMonths    = (f = fields.months)    != null ? f : super.months();
-            iYears     = (f = fields.years)     != null ? f : super.years();
-            iCenturies = (f = fields.centuries) != null ? f : super.centuries();
-            iEras      = (f = fields.eras)      != null ? f : super.eras();
-        }
+        iMillis = fields.millis != null ? fields.millis : super.millis();
+        iSeconds = fields.seconds != null ? fields.seconds : super.seconds();
+        iMinutes = fields.minutes != null ? fields.minutes : super.minutes();
+        iHours = fields.hours != null ? fields.hours : super.hours();
+        iHalfdays = fields.halfdays != null ? fields.halfdays : super.halfdays();
+        iDays = fields.days != null ? fields.days : super.days();
+        iWeeks = fields.weeks != null ? fields.weeks : super.weeks();
+        iWeekyears = fields.weekyears != null ? fields.weekyears : super.weekyears();
+        iMonths = fields.months != null ? fields.months : super.months();
+        iYears = fields.years != null ? fields.years : super.years();
+        iCenturies = fields.centuries != null ? fields.centuries : super.centuries();
+        iEras = fields.eras != null ? fields.eras : super.eras();
 
-        {
-            DateTimeField f;
-            iMillisOfSecond     = (f = fields.millisOfSecond)     != null ? f : super.millisOfSecond();
-            iMillisOfDay        = (f = fields.millisOfDay)        != null ? f : super.millisOfDay();
-            iSecondOfMinute     = (f = fields.secondOfMinute)     != null ? f : super.secondOfMinute();
-            iSecondOfDay        = (f = fields.secondOfDay)        != null ? f : super.secondOfDay();
-            iMinuteOfHour       = (f = fields.minuteOfHour)       != null ? f : super.minuteOfHour();
-            iMinuteOfDay        = (f = fields.minuteOfDay)        != null ? f : super.minuteOfDay();
-            iHourOfDay          = (f = fields.hourOfDay)          != null ? f : super.hourOfDay();
-            iClockhourOfDay     = (f = fields.clockhourOfDay)     != null ? f : super.clockhourOfDay();
-            iHourOfHalfday      = (f = fields.hourOfHalfday)      != null ? f : super.hourOfHalfday();
-            iClockhourOfHalfday = (f = fields.clockhourOfHalfday) != null ? f : super.clockhourOfHalfday();
-            iHalfdayOfDay       = (f = fields.halfdayOfDay)       != null ? f : super.halfdayOfDay();
-            iDayOfWeek          = (f = fields.dayOfWeek)          != null ? f : super.dayOfWeek();
-            iDayOfMonth         = (f = fields.dayOfMonth)         != null ? f : super.dayOfMonth();
-            iDayOfYear          = (f = fields.dayOfYear)          != null ? f : super.dayOfYear();
-            iWeekOfWeekyear     = (f = fields.weekOfWeekyear)     != null ? f : super.weekOfWeekyear();
-            iWeekyear           = (f = fields.weekyear)           != null ? f : super.weekyear();
-            iWeekyearOfCentury  = (f = fields.weekyearOfCentury)  != null ? f : super.weekyearOfCentury();
-            iMonthOfYear        = (f = fields.monthOfYear)        != null ? f : super.monthOfYear();
-            iYear               = (f = fields.year)               != null ? f : super.year();
-            iYearOfEra          = (f = fields.yearOfEra)          != null ? f : super.yearOfEra();
-            iYearOfCentury      = (f = fields.yearOfCentury)      != null ? f : super.yearOfCentury();
-            iCenturyOfEra       = (f = fields.centuryOfEra)       != null ? f : super.centuryOfEra();
-            iEra                = (f = fields.era)                != null ? f : super.era();
-        }
+        iMillisOfSecond = fields.millisOfSecond != null ? fields.millisOfSecond : super.millisOfSecond();
+        iMillisOfDay = fields.millisOfDay != null ? fields.millisOfDay : super.millisOfDay();
+        iSecondOfMinute = fields.secondOfMinute != null ? fields.secondOfMinute : super.secondOfMinute();
+        iSecondOfDay = fields.secondOfDay != null ? fields.secondOfDay : super.secondOfDay();
+        iMinuteOfHour = fields.minuteOfHour != null ? fields.minuteOfHour : super.minuteOfHour();
+        iMinuteOfDay = fields.minuteOfDay != null ? fields.minuteOfDay : super.minuteOfDay();
+        iHourOfDay = fields.hourOfDay != null ? fields.hourOfDay : super.hourOfDay();
+        iClockhourOfDay = fields.clockhourOfDay != null ? fields.clockhourOfDay : super.clockhourOfDay();
+        iHourOfHalfday = fields.hourOfHalfday != null ? fields.hourOfHalfday : super.hourOfHalfday();
+        iClockhourOfHalfday = fields.clockhourOfHalfday != null
+                ? fields.clockhourOfHalfday : super.clockhourOfHalfday();
+        iHalfdayOfDay = fields.halfdayOfDay != null ? fields.halfdayOfDay : super.halfdayOfDay();
+        iDayOfWeek = fields.dayOfWeek != null ? fields.dayOfWeek : super.dayOfWeek();
+        iDayOfMonth = fields.dayOfMonth != null ? fields.dayOfMonth : super.dayOfMonth();
+        iDayOfYear = fields.dayOfYear != null ? fields.dayOfYear : super.dayOfYear();
+        iWeekOfWeekyear = fields.weekOfWeekyear != null ? fields.weekOfWeekyear : super.weekOfWeekyear();
+        iWeekyear = fields.weekyear != null ? fields.weekyear : super.weekyear();
+        iWeekyearOfCentury = fields.weekyearOfCentury != null
+                ? fields.weekyearOfCentury : super.weekyearOfCentury();
+        iMonthOfYear = fields.monthOfYear != null ? fields.monthOfYear : super.monthOfYear();
+        iYear = fields.year != null ? fields.year : super.year();
+        iYearOfEra = fields.yearOfEra != null ? fields.yearOfEra : super.yearOfEra();
+        iYearOfCentury = fields.yearOfCentury != null ? fields.yearOfCentury : super.yearOfCentury();
+        iCenturyOfEra = fields.centuryOfEra != null ? fields.centuryOfEra : super.centuryOfEra();
+        iEra = fields.era != null ? fields.era : super.era();
 
         int flags;
         if (iBase == null) {
             flags = 0;
         } else {
-            flags = 
-                ((iHourOfDay      == iBase.hourOfDay()      &&
-                  iMinuteOfHour   == iBase.minuteOfHour()   &&
-                  iSecondOfMinute == iBase.secondOfMinute() &&
-                  iMillisOfSecond == iBase.millisOfSecond()   ) ? 1 : 0) |
-
-                ((iMillisOfDay == iBase.millisOfDay()) ? 2 : 0) |
-
-                ((iYear        == iBase.year()        &&
-                  iMonthOfYear == iBase.monthOfYear() &&
-                  iDayOfMonth  == iBase.dayOfMonth()    ) ? 4 : 0);
+            flags =
+                    ((iHourOfDay == iBase.hourOfDay()
+                            && iMinuteOfHour == iBase.minuteOfHour()
+                            && iSecondOfMinute == iBase.secondOfMinute()
+                            && iMillisOfSecond == iBase.millisOfSecond()) ? 1 : 0)
+                    | ((iMillisOfDay == iBase.millisOfDay()) ? 2 : 0)
+                    | ((iYear == iBase.year()
+                            && iMonthOfYear == iBase.monthOfYear()
+                            && iDayOfMonth == iBase.dayOfMonth()) ? 4 : 0);
         }
 
         iBaseFlags = flags;
@@ -485,117 +479,113 @@ public abstract class AssembledChronology extends BaseChronology {
          * @param chrono  the chronology to copy from, not null
          */
         public void copyFieldsFrom(Chronology chrono) {
-            {
-                DurationField f;
-                if (isSupported(f = chrono.millis())) {
-                    millis = f;
-                }
-                if (isSupported(f = chrono.seconds())) {
-                    seconds = f;
-                }
-                if (isSupported(f = chrono.minutes())) {
-                    minutes = f;
-                }
-                if (isSupported(f = chrono.hours())) {
-                    hours = f;
-                }
-                if (isSupported(f = chrono.halfdays())) {
-                    halfdays = f;
-                }
-                if (isSupported(f = chrono.days())) {
-                    days = f;
-                }
-                if (isSupported(f = chrono.weeks())) {
-                    weeks = f;
-                }
-                if (isSupported(f = chrono.weekyears())) {
-                    weekyears = f;
-                }
-                if (isSupported(f = chrono.months())) {
-                    months = f;
-                }
-                if (isSupported(f = chrono.years())) {
-                    years = f;
-                }
-                if (isSupported(f = chrono.centuries())) {
-                    centuries = f;
-                }
-                if (isSupported(f = chrono.eras())) {
-                    eras = f;
-                }
+            DurationField durationField;
+            if (isSupported(durationField = chrono.millis())) {
+                millis = durationField;
+            }
+            if (isSupported(durationField = chrono.seconds())) {
+                seconds = durationField;
+            }
+            if (isSupported(durationField = chrono.minutes())) {
+                minutes = durationField;
+            }
+            if (isSupported(durationField = chrono.hours())) {
+                hours = durationField;
+            }
+            if (isSupported(durationField = chrono.halfdays())) {
+                halfdays = durationField;
+            }
+            if (isSupported(durationField = chrono.days())) {
+                days = durationField;
+            }
+            if (isSupported(durationField = chrono.weeks())) {
+                weeks = durationField;
+            }
+            if (isSupported(durationField = chrono.weekyears())) {
+                weekyears = durationField;
+            }
+            if (isSupported(durationField = chrono.months())) {
+                months = durationField;
+            }
+            if (isSupported(durationField = chrono.years())) {
+                years = durationField;
+            }
+            if (isSupported(durationField = chrono.centuries())) {
+                centuries = durationField;
+            }
+            if (isSupported(durationField = chrono.eras())) {
+                eras = durationField;
             }
 
-            {
-                DateTimeField f;
-                if (isSupported(f = chrono.millisOfSecond())) {
-                    millisOfSecond = f;
-                }
-                if (isSupported(f = chrono.millisOfDay())) {
-                    millisOfDay = f;
-                }
-                if (isSupported(f = chrono.secondOfMinute())) {
-                    secondOfMinute = f;
-                }
-                if (isSupported(f = chrono.secondOfDay())) {
-                    secondOfDay = f;
-                }
-                if (isSupported(f = chrono.minuteOfHour())) {
-                    minuteOfHour = f;
-                }
-                if (isSupported(f = chrono.minuteOfDay())) {
-                    minuteOfDay = f;
-                }
-                if (isSupported(f = chrono.hourOfDay())) {
-                    hourOfDay = f;
-                }
-                if (isSupported(f = chrono.clockhourOfDay())) {
-                    clockhourOfDay = f;
-                }
-                if (isSupported(f = chrono.hourOfHalfday())) {
-                    hourOfHalfday = f;
-                }
-                if (isSupported(f = chrono.clockhourOfHalfday())) {
-                    clockhourOfHalfday = f;
-                }
-                if (isSupported(f = chrono.halfdayOfDay())) {
-                    halfdayOfDay = f;
-                }
-                if (isSupported(f = chrono.dayOfWeek())) {
-                    dayOfWeek = f;
-                }
-                if (isSupported(f = chrono.dayOfMonth())) {
-                    dayOfMonth = f;
-                }
-                if (isSupported(f = chrono.dayOfYear())) {
-                    dayOfYear = f;
-                }
-                if (isSupported(f = chrono.weekOfWeekyear())) {
-                    weekOfWeekyear = f;
-                }
-                if (isSupported(f = chrono.weekyear())) {
-                    weekyear = f;
-                }
-                if (isSupported(f = chrono.weekyearOfCentury())) {
-                    weekyearOfCentury = f;
-                }
-                if (isSupported(f = chrono.monthOfYear())) {
-                    monthOfYear = f;
-                }
-                if (isSupported(f = chrono.year())) {
-                    year = f;
-                }
-                if (isSupported(f = chrono.yearOfEra())) {
-                    yearOfEra = f;
-                }
-                if (isSupported(f = chrono.yearOfCentury())) {
-                    yearOfCentury = f;
-                }
-                if (isSupported(f = chrono.centuryOfEra())) {
-                    centuryOfEra = f;
-                }
-                if (isSupported(f = chrono.era())) {
-                    era = f;
-                }
+            DateTimeField dateTimeField;
+            if (isSupported(dateTimeField = chrono.millisOfSecond())) {
+                millisOfSecond = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.millisOfDay())) {
+                millisOfDay = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.secondOfMinute())) {
+                secondOfMinute = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.secondOfDay())) {
+                secondOfDay = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.minuteOfHour())) {
+                minuteOfHour = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.minuteOfDay())) {
+                minuteOfDay = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.hourOfDay())) {
+                hourOfDay = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.clockhourOfDay())) {
+                clockhourOfDay = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.hourOfHalfday())) {
+                hourOfHalfday = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.clockhourOfHalfday())) {
+                clockhourOfHalfday = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.halfdayOfDay())) {
+                halfdayOfDay = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.dayOfWeek())) {
+                dayOfWeek = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.dayOfMonth())) {
+                dayOfMonth = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.dayOfYear())) {
+                dayOfYear = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.weekOfWeekyear())) {
+                weekOfWeekyear = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.weekyear())) {
+                weekyear = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.weekyearOfCentury())) {
+                weekyearOfCentury = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.monthOfYear())) {
+                monthOfYear = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.year())) {
+                year = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.yearOfEra())) {
+                yearOfEra = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.yearOfCentury())) {
+                yearOfCentury = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.centuryOfEra())) {
+                centuryOfEra = dateTimeField;
+            }
+            if (isSupported(dateTimeField = chrono.era())) {
+                era = dateTimeField;
             }
         }
 
